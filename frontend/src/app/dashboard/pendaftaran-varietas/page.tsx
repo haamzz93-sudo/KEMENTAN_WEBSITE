@@ -28,6 +28,7 @@ import {
 import CustomDropdown from '@/components/ui/CustomDropdown';
 import { INITIAL_VARIETY_APPLICATIONS, COMMODITIES_BY_CATEGORY } from '@/data/masterData';
 import { VarietyApplication, PlantCategory, TP2VHSessionStatus } from '@/types';
+import { generateVarietyDossierPdfBlob } from '@/lib/pdfDossier';
 
 // Helper to map DB row (snake_case) to Frontend Type (camelCase)
 function mapDbToVariety(row: any): VarietyApplication {
@@ -67,6 +68,8 @@ export default function VarietyRegistrationPage() {
   const [selectedApp, setSelectedApp] = useState<VarietyApplication | null>(null);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [noticeFile, setNoticeFile] = useState<File | null>(null);
+  const [evaluationFile, setEvaluationFile] = useState<File | null>(null);
 
   // Load varieties directly from MySQL Backend
   const loadData = async () => {
@@ -109,6 +112,24 @@ export default function VarietyRegistrationPage() {
     }
 
     const newCode = `VAR-2026-HORTI-0${Math.floor(800 + Math.random() * 199)}`;
+    if (noticeFile) {
+      try {
+        const fd = new FormData();
+        fd.append('file', noticeFile);
+        const upRes = await fetch('/api/upload', { method: 'POST', body: fd });
+        if (upRes.ok) {
+          const upJson = await upRes.json();
+          if (upJson.url) {
+            const storedDocs = JSON.parse(localStorage.getItem('sim_benih_variety_docs') || '{}');
+            storedDocs[newCode] = upJson.url;
+            localStorage.setItem('sim_benih_variety_docs', JSON.stringify(storedDocs));
+          }
+        }
+      } catch {
+        // Fallback to generated PDF dossier on download
+      }
+    }
+
     const payload = {
       tracking_code: newCode,
       applicant_name: noticeForm.applicantName,
@@ -166,6 +187,7 @@ export default function VarietyRegistrationPage() {
       lineage: '',
       testNoticeLetterNo: '',
     });
+    setNoticeFile(null);
   };
 
   // Status Action: Approve Layanan 1 (Respon Uji)
@@ -209,6 +231,24 @@ export default function VarietyRegistrationPage() {
   // Status Action: Input TP2VH Session Result
   const handleTP2VHSessionSubmit = async (status: TP2VHSessionStatus, notes: string) => {
     if (!selectedApp) return;
+
+    if (evaluationFile) {
+      try {
+        const fd = new FormData();
+        fd.append('file', evaluationFile);
+        const upRes = await fetch('/api/upload', { method: 'POST', body: fd });
+        if (upRes.ok) {
+          const upJson = await upRes.json();
+          if (upJson.url) {
+            const storedDocs = JSON.parse(localStorage.getItem('sim_benih_variety_docs') || '{}');
+            storedDocs[selectedApp.trackingCode] = upJson.url;
+            localStorage.setItem('sim_benih_variety_docs', JSON.stringify(storedDocs));
+          }
+        }
+      } catch {
+        // Fallback to generated PDF dossier
+      }
+    }
 
     const payload: any = {};
     const today = new Date().toISOString().split('T')[0];
@@ -262,8 +302,44 @@ export default function VarietyRegistrationPage() {
 
     setIsEvaluationModalOpen(false);
     setSelectedApp(null);
+    setEvaluationFile(null);
     setSuccessToast(`Hasil Sidang TP2VH untuk ${selectedApp.proposedVarietyName} berhasil diperbarui di MySQL.`);
     setTimeout(() => setSuccessToast(null), 4000);
+  };
+
+  // Download uploaded PDF if available, otherwise generate official Kementan PDF dossier
+  const handleDownloadDocument = (item: VarietyApplication) => {
+    const safeName = (item.proposedVarietyName || 'Varietas').replace(/[^a-zA-Z0-9_-]/g, '_');
+    try {
+      const storedDocs = JSON.parse(localStorage.getItem('sim_benih_variety_docs') || '{}');
+      const uploadedUrl = storedDocs[item.trackingCode];
+      if (uploadedUrl) {
+        const link = document.createElement('a');
+        link.href = uploadedUrl;
+        link.download = `Berkas_${item.trackingCode}_${safeName}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setSuccessToast(`Mengunduh dokumen resmi PDF untuk ${item.proposedVarietyName}...`);
+        setTimeout(() => setSuccessToast(null), 3500);
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const pdfBlob = generateVarietyDossierPdfBlob(item);
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = `Berkas_${item.trackingCode}_${safeName}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+
+    setSuccessToast(`Berkas resmi PDF (${item.proposedVarietyName}) berhasil diunduh.`);
+    setTimeout(() => setSuccessToast(null), 3500);
   };
 
   // Final Action: Terbitkan Tanda Daftar Resmi
@@ -600,7 +676,7 @@ export default function VarietyRegistrationPage() {
                   )}
 
                   <button
-                    onClick={() => alert(`Mengunduh Berkas Lengkap Permohonan Varietas: ${item.proposedVarietyName} (Format ZIP/PDF Resmi Kementan RI)`)}
+                    onClick={() => handleDownloadDocument(item)}
                     className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -745,7 +821,8 @@ export default function VarietyRegistrationPage() {
                 </label>
                 <input
                   type="file"
-                  accept=".pdf"
+                  accept=".pdf,application/pdf"
+                  onChange={(e) => setNoticeFile(e.target.files?.[0] || null)}
                   className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 cursor-pointer border border-slate-300 rounded-lg p-1.5"
                 />
               </div>
@@ -801,7 +878,8 @@ export default function VarietyRegistrationPage() {
                 </label>
                 <input
                   type="file"
-                  accept=".pdf"
+                  accept=".pdf,application/pdf"
+                  onChange={(e) => setEvaluationFile(e.target.files?.[0] || null)}
                   className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 cursor-pointer border border-slate-300 rounded-lg p-1.5 mb-3"
                 />
               </div>

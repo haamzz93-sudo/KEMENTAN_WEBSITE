@@ -14,10 +14,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check mime type
-    if (!file.type.startsWith('image/')) {
+    // Check mime type (allow images and PDF documents)
+    const isImage = file.type.startsWith('image/');
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isImage && !isPdf) {
       return NextResponse.json(
-        { status: 'error', message: 'File harus berupa format gambar (JPG, PNG, WebP).' },
+        { status: 'error', message: 'File harus berupa format gambar (JPG, PNG, WebP) atau dokumen PDF.' },
         { status: 400 }
       );
     }

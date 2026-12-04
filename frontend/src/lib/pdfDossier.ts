@@ -1,0 +1,120 @@
+import { VarietyApplication } from '@/types';
+
+function escapePdfText(text: string): string {
+  return String(text || '-')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+}
+
+function wrapLines(text: string, maxLen = 75): string[] {
+  const words = String(text || '-').split(/\s+/);
+  const lines: string[] = [];
+  let current = '';
+  for (const w of words) {
+    if ((current + ' ' + w).trim().length > maxLen) {
+      if (current) lines.push(current);
+      current = w;
+    } else {
+      current = (current + ' ' + w).trim();
+    }
+  }
+  if (current) lines.push(current);
+  return lines.length > 0 ? lines : ['-'];
+}
+
+/**
+ * Generates a valid downloadable PDF 1.4 dossier for a variety registration application.
+ */
+export function generateVarietyDossierPdfBlob(item: VarietyApplication): Blob {
+  const stageLabels: Record<string, string> = {
+    layanan_1_rencana_uji: 'Layanan 1 - Pemberitahuan Rencana Pengujian (Lampiran 1)',
+    layanan_2_permohonan_sidang: 'Layanan 2 - Sidang Penilaian TP2VH (Lampiran 2.a)',
+    layanan_3_masa_sanggah: 'Layanan 3 - Publikasi Masa Sanggah Publik (30 Hari)',
+    layanan_4_selesai_terdaftar: 'Layanan 4 - Resmi Terdaftar & Ber-Tanda Daftar PPVTPP',
+  };
+
+  const rows: Array<[string, string]> = [
+    ['Kode Tiket / Registrasi', item.trackingCode],
+    ['Nama Calon Varietas', item.proposedVarietyName],
+    ['Komoditas / Kategori', `${item.commodityName} (${item.cropType})`],
+    ['Pemohon / Lembaga', item.applicantName],
+    ['Tipe Instansi', item.institutionType],
+    ['Tanggal Pengajuan', item.submissionDate],
+    ['Nomor Surat Rencana Uji', item.testNoticeLetterNo || '-'],
+    ['Nomor Surat Respon Uji', item.testResponseLetterNo || '-'],
+    ['Silsilah / Asal Pemuliaan', item.lineage || '-'],
+    ['Tahapan Layanan Saat Ini', stageLabels[item.currentStage] || item.currentStage],
+    ['Status Terkini', item.statusText || '-'],
+    ['Tanggal / Status TP2VH', `${item.tp2vhSessionDate || '-'} (${item.tp2vhSessionStatus || 'belum_sidang'})`],
+    ['Catatan Sidang TP2VH', item.tp2vhNotes || '-'],
+    ['Nomor Rekomendasi / SK', item.recommendationLetterNo || '-'],
+    ['Nomor Tanda Daftar Resmi', item.registrationNumber || '-'],
+  ];
+
+  const streamCommands: string[] = [
+    'BT',
+    '/F2 13 Tf',
+    '50 790 Td',
+    `(${escapePdfText('KEMENTERIAN PERTANIAN REPUBLIK INDONESIA')}) Tj`,
+    '0 -18 Td',
+    '/F2 11 Tf',
+    `(${escapePdfText('DIREKTORAT PERBENIHAN HORTIKULTURA - SIM-BENIH HORTI')}) Tj`,
+    '0 -16 Td',
+    '/F1 9 Tf',
+    `(${escapePdfText('Berkas Resmi Permohonan Pendaftaran Varietas (Permentan No. 24 Tahun 2025)')}) Tj`,
+    '0 -12 Td',
+    `(${escapePdfText('=============================================================================')}) Tj`,
+    '0 -20 Td',
+  ];
+
+  for (const [label, value] of rows) {
+    const wrapped = wrapLines(value, 62);
+    streamCommands.push('/F2 9.5 Tf');
+    streamCommands.push(`(${escapePdfText(label + ':')}) Tj`);
+    streamCommands.push('/F1 9.5 Tf');
+    streamCommands.push(`170 0 Td (${escapePdfText(wrapped[0])}) Tj`);
+    streamCommands.push('-170 -16 Td');
+    for (let i = 1; i < wrapped.length; i++) {
+      streamCommands.push(`170 0 Td (${escapePdfText(wrapped[i])}) Tj`);
+      streamCommands.push('-170 -14 Td');
+    }
+  }
+
+  streamCommands.push('0 -16 Td');
+  streamCommands.push('/F1 8.5 Tf');
+  streamCommands.push(
+    `(${escapePdfText('Dokumen ini digenerate otomatis oleh Portal SIM-BENIH HORTI Kementan RI.')}) Tj`
+  );
+  streamCommands.push('ET');
+
+  const streamContent = streamCommands.join('\n');
+
+  const objects: string[] = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n',
+    `4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}\nendstream\nendobj\n`,
+    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+    '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n',
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(pdf.length);
+    pdf += obj;
+  }
+
+  const xrefPos = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`;
+
+  return new Blob([pdf], { type: 'application/pdf' });
+}
+
