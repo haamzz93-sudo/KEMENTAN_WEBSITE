@@ -8,7 +8,7 @@ function escapePdfText(text: string): string {
     .replace(/\)/g, '\\)');
 }
 
-function wrapLines(text: string, maxLen = 75): string[] {
+function wrapLines(text: string, maxLen = 62): string[] {
   const words = String(text || '-').split(/\s+/);
   const lines: string[] = [];
   let current = '';
@@ -24,35 +24,23 @@ function wrapLines(text: string, maxLen = 75): string[] {
   return lines.length > 0 ? lines : ['-'];
 }
 
-/**
- * Generates a valid downloadable PDF 1.4 dossier for a variety registration application.
- */
-export function generateVarietyDossierPdfBlob(item: VarietyApplication): Blob {
-  const stageLabels: Record<string, string> = {
-    layanan_1_rencana_uji: 'Layanan 1 - Pemberitahuan Rencana Pengujian (Lampiran 1)',
-    layanan_2_permohonan_sidang: 'Layanan 2 - Sidang Penilaian TP2VH (Lampiran 2.a)',
-    layanan_3_masa_sanggah: 'Layanan 3 - Publikasi Masa Sanggah Publik (30 Hari)',
-    layanan_4_selesai_terdaftar: 'Layanan 4 - Resmi Terdaftar & Ber-Tanda Daftar PPVTPP',
-  };
+export function downloadBlob(blob: Blob, filename: string): void {
+  const blobUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+}
 
-  const rows: Array<[string, string]> = [
-    ['Kode Tiket / Registrasi', item.trackingCode],
-    ['Nama Calon Varietas', item.proposedVarietyName],
-    ['Komoditas / Kategori', `${item.commodityName} (${item.cropType})`],
-    ['Pemohon / Lembaga', item.applicantName],
-    ['Tipe Instansi', item.institutionType],
-    ['Tanggal Pengajuan', item.submissionDate],
-    ['Nomor Surat Rencana Uji', item.testNoticeLetterNo || '-'],
-    ['Nomor Surat Respon Uji', item.testResponseLetterNo || '-'],
-    ['Silsilah / Asal Pemuliaan', item.lineage || '-'],
-    ['Tahapan Layanan Saat Ini', stageLabels[item.currentStage] || item.currentStage],
-    ['Status Terkini', item.statusText || '-'],
-    ['Tanggal / Status TP2VH', `${item.tp2vhSessionDate || '-'} (${item.tp2vhSessionStatus || 'belum_sidang'})`],
-    ['Catatan Sidang TP2VH', item.tp2vhNotes || '-'],
-    ['Nomor Rekomendasi / SK', item.recommendationLetterNo || '-'],
-    ['Nomor Tanda Daftar Resmi', item.registrationNumber || '-'],
-  ];
-
+function buildSimplePdfBlob(
+  headerSubtitle: string,
+  documentTitle: string,
+  rows: Array<[string, string]>,
+  footerNote: string
+): Blob {
   const streamCommands: string[] = [
     'BT',
     '/F2 13 Tf',
@@ -60,10 +48,10 @@ export function generateVarietyDossierPdfBlob(item: VarietyApplication): Blob {
     `(${escapePdfText('KEMENTERIAN PERTANIAN REPUBLIK INDONESIA')}) Tj`,
     '0 -18 Td',
     '/F2 11 Tf',
-    `(${escapePdfText('DIREKTORAT PERBENIHAN HORTIKULTURA - SIM-BENIH HORTI')}) Tj`,
+    `(${escapePdfText(headerSubtitle)}) Tj`,
     '0 -16 Td',
     '/F1 9 Tf',
-    `(${escapePdfText('Berkas Resmi Permohonan Pendaftaran Varietas (Permentan No. 24 Tahun 2025)')}) Tj`,
+    `(${escapePdfText(documentTitle)}) Tj`,
     '0 -12 Td',
     `(${escapePdfText('=============================================================================')}) Tj`,
     '0 -20 Td',
@@ -84,9 +72,7 @@ export function generateVarietyDossierPdfBlob(item: VarietyApplication): Blob {
 
   streamCommands.push('0 -16 Td');
   streamCommands.push('/F1 8.5 Tf');
-  streamCommands.push(
-    `(${escapePdfText('Dokumen ini digenerate otomatis oleh Portal SIM-BENIH HORTI Kementan RI.')}) Tj`
-  );
+  streamCommands.push(`(${escapePdfText(footerNote)}) Tj`);
   streamCommands.push('ET');
 
   const streamContent = streamCommands.join('\n');
@@ -118,3 +104,97 @@ export function generateVarietyDossierPdfBlob(item: VarietyApplication): Blob {
   return new Blob([pdf], { type: 'application/pdf' });
 }
 
+/**
+ * Generates a valid downloadable PDF 1.4 dossier for a variety registration application.
+ */
+export function generateVarietyDossierPdfBlob(item: VarietyApplication): Blob {
+  const stageLabels: Record<string, string> = {
+    layanan_1_rencana_uji: 'Layanan 1 - Pemberitahuan Rencana Pengujian (Lampiran 1)',
+    layanan_2_permohonan_sidang: 'Layanan 2 - Sidang Penilaian TP2VH (Lampiran 2.a)',
+    layanan_3_masa_sanggah: 'Layanan 3 - Publikasi Masa Sanggah Publik (30 Hari)',
+    layanan_4_selesai_terdaftar: 'Layanan 4 - Resmi Terdaftar & Ber-Tanda Daftar PPVTPP',
+  };
+
+  return buildSimplePdfBlob(
+    'DIREKTORAT PERBENIHAN HORTIKULTURA - SIM-BENIH HORTI',
+    'Berkas Resmi Permohonan Pendaftaran Varietas (Permentan No. 24 Tahun 2025)',
+    [
+      ['Kode Tiket / Registrasi', item.trackingCode],
+      ['Nama Calon Varietas', item.proposedVarietyName],
+      ['Komoditas / Kategori', `${item.commodityName} (${item.cropType})`],
+      ['Pemohon / Lembaga', item.applicantName],
+      ['Tipe Instansi', item.institutionType],
+      ['Tanggal Pengajuan', item.submissionDate],
+      ['Nomor Surat Rencana Uji', item.testNoticeLetterNo || '-'],
+      ['Nomor Surat Respon Uji', item.testResponseLetterNo || '-'],
+      ['Silsilah / Asal Pemuliaan', item.lineage || '-'],
+      ['Tahapan Layanan Saat Ini', stageLabels[item.currentStage] || item.currentStage],
+      ['Status Terkini', item.statusText || '-'],
+      ['Tanggal / Status TP2VH', `${item.tp2vhSessionDate || '-'} (${item.tp2vhSessionStatus || 'belum_sidang'})`],
+      ['Catatan Sidang TP2VH', item.tp2vhNotes || '-'],
+      ['Nomor Rekomendasi / SK', item.recommendationLetterNo || '-'],
+      ['Nomor Tanda Daftar Resmi', item.registrationNumber || '-'],
+    ],
+    'Dokumen ini digenerate otomatis oleh Portal SIM-BENIH HORTI Kementan RI.'
+  );
+}
+
+/**
+ * Generates an official producer/distributor legitimacy PDF certificate.
+ */
+export function generateProducerLegitimacyPdfBlob(item: {
+  businessName: string;
+  ownerName?: string;
+  regNumber?: string;
+  role?: string;
+  province?: string;
+  regency?: string;
+  certNumber?: string;
+  certExpiry?: string;
+  commodity?: string;
+  variety?: string;
+  landAreaHa?: number | string;
+  capacity?: string;
+  status?: string;
+}): Blob {
+  return buildSimplePdfBlob(
+    'BALAI PENGAWASAN DAN SERTIFIKASI BENIH (BPSB) - MODUL A',
+    'Lembar Legitimasi & Sertifikat Kompetensi Produsen / Pengedar Benih Hortikultura',
+    [
+      ['Nama Badan Usaha / Poktan', item.businessName],
+      ['Nama Pimpinan / Pemilik', item.ownerName || '-'],
+      ['Nomor Registrasi BPSB', item.regNumber || '-'],
+      ['Peran Usaha', (item.role || 'produsen').toUpperCase()],
+      ['Wilayah Provinsi / Kab.', `${item.province || '-'} - ${item.regency || '-'}`],
+      ['No. Sertifikat Kompetensi', item.certNumber || '-'],
+      ['Masa Berlaku Sertifikat', item.certExpiry || '-'],
+      ['Komoditas & Varietas', `${item.commodity || '-'} (Var: ${item.variety || '-'})`],
+      ['Luas Lahan & Kapasitas', `${item.landAreaHa || '-'} Ha | ${item.capacity || '-'}`],
+      ['Status Legalitas', (item.status || 'aktif').toUpperCase()],
+    ],
+    'Lembar legitimasi resmi terverifikasi oleh Sistem SIM-BENIH HORTI Kementan RI.'
+  );
+}
+
+/**
+ * Generates an official monthly seed production balance report PDF.
+ */
+export function generateSeedReportPdfBlob(report: {
+  title: string;
+  institution?: string;
+  period?: string;
+  file?: string;
+}): Blob {
+  return buildSimplePdfBlob(
+    'DIREKTORAT PERBENIHAN HORTIKULTURA - MODUL B',
+    'Dokumen Rekapitulasi Neraca Produksi & Penyaluran Benih Bulanan',
+    [
+      ['Judul Laporan / Komoditas', report.title],
+      ['Instansi / Lembaga Pelapor', report.institution || '-'],
+      ['Periode Pelaporan', report.period || '-'],
+      ['Referensi File Lampiran', report.file || '-'],
+      ['Status Verifikasi', 'Terverifikasi & Tersinkronisasi ke Basis Data Nasional'],
+    ],
+    'Dokumen rekapitulasi neraca benih resmi Portal SIM-BENIH HORTI Kementan RI.'
+  );
+}

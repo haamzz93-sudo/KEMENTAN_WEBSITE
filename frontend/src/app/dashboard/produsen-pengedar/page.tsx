@@ -25,6 +25,7 @@ import {
 import CustomDropdown, { DropdownOption } from '@/components/ui/CustomDropdown';
 import { PROVINCES_INDONESIA, COMMODITIES_BY_CATEGORY, INITIAL_PRODUCERS, getStoredCommodities, saveStoredCommodities } from '@/data/masterData';
 import { ProducerDistributor, SeedUnit } from '@/types';
+import { downloadBlob, generateProducerLegitimacyPdfBlob } from '@/lib/pdfDossier';
 
 export default function ProducerDistributorPage() {
   const [producers, setProducers] = useState<ProducerDistributor[]>(INITIAL_PRODUCERS);
@@ -580,9 +581,27 @@ export default function ProducerDistributorPage() {
 
                     <td className="py-3.5 px-4 text-center">
                       <button
-                        onClick={() => alert(`Mencetak Lembar Legitimasi Produsen Resmi: ${item.businessName}`)}
+                        onClick={() => {
+                          const safeName = item.businessName.replace(/[^a-zA-Z0-9_-]/g, '_');
+                          const pdfBlob = generateProducerLegitimacyPdfBlob({
+                            businessName: item.businessName,
+                            ownerName: item.ownerName,
+                            regNumber: item.regNumber,
+                            role: item.roleType,
+                            province: item.province,
+                            regency: item.regency,
+                            certNumber: item.competencyCertNumber,
+                            certExpiry: item.certExpiryDate,
+                            commodity: item.commodity,
+                            variety: item.variety,
+                            landAreaHa: item.landAreaHa,
+                            capacity: `${item.annualCapacity} ${item.unit}`,
+                            status: item.status,
+                          });
+                          downloadBlob(pdfBlob, `Lembar_Legitimasi_${safeName}.pdf`);
+                        }}
                         className="p-1.5 rounded-lg text-slate-600 hover:text-emerald-800 hover:bg-slate-100 transition-colors"
-                        title="Cetak Surat Legitimasi BPSB"
+                        title="Cetak / Unduh Surat Legitimasi BPSB (PDF)"
                       >
                         <Printer className="w-4 h-4" />
                       </button>
@@ -640,7 +659,31 @@ export default function ProducerDistributorPage() {
               <button
                 type="button"
                 onClick={() => {
-                  alert(`Mengunduh dokumen: ${selectedCertViewer.file}`);
+                  const matched = producers.find(p => p.businessName === selectedCertViewer.name);
+                  const safeName = selectedCertViewer.name.replace(/[^a-zA-Z0-9_-]/g, '_');
+                  const pdfBlob = generateProducerLegitimacyPdfBlob(
+                    matched
+                      ? {
+                          businessName: matched.businessName,
+                          ownerName: matched.ownerName,
+                          regNumber: matched.regNumber,
+                          role: matched.roleType,
+                          province: matched.province,
+                          regency: matched.regency,
+                          certNumber: matched.competencyCertNumber,
+                          certExpiry: matched.certExpiryDate,
+                          commodity: matched.commodity,
+                          variety: matched.variety,
+                          landAreaHa: matched.landAreaHa,
+                          capacity: `${matched.annualCapacity} ${matched.unit}`,
+                          status: matched.status,
+                        }
+                      : {
+                          businessName: selectedCertViewer.name,
+                          certNumber: selectedCertViewer.certNumber,
+                        }
+                  );
+                  downloadBlob(pdfBlob, `Sertifikat_Kompetensi_${safeName}.pdf`);
                   setSelectedCertViewer(null);
                 }}
                 className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold flex items-center space-x-1.5"

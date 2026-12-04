@@ -25,6 +25,7 @@ import {
 import CustomDropdown, { DropdownOption } from '@/components/ui/CustomDropdown';
 import { PROVINCES_INDONESIA, COMMODITIES_BY_CATEGORY, INITIAL_SEED_PRODUCTIONS, INITIAL_PRODUCERS, getStoredCommodities, saveStoredCommodities } from '@/data/masterData';
 import { MonthlySeedProduction, PlantCategory, SeedClass, SeedUnit, UserRole } from '@/types';
+import { downloadBlob, generateSeedReportPdfBlob } from '@/lib/pdfDossier';
 
 export default function SeedProductionBalancePage() {
   const [productions, setProductions] = useState<MonthlySeedProduction[]>(INITIAL_SEED_PRODUCTIONS);
@@ -259,11 +260,38 @@ export default function SeedProductionBalancePage() {
 
         <div className="flex items-center space-x-3">
           <button
-            onClick={() => alert('Mengekspor Berkas Neraca Data Produksi Bulanan ke format Excel resmi.')}
+            onClick={() => {
+              const headers = [
+                'Periode', 'Lembaga Pelapor', 'Provinsi', 'Kabupaten/Kota',
+                'Kategori', 'Komoditas', 'Varietas', 'Kelas Benih',
+                'Stok Lalu', 'Produksi Bulan Ini', 'Penyaluran Bulan Ini', 'Sisa Stok', 'Satuan'
+              ];
+              const rows = productions.map((p) => [
+                p.reportingMonth,
+                p.producerName || p.reportingEntity,
+                p.province,
+                p.regency,
+                p.category,
+                p.commodity,
+                p.variety || '-',
+                p.seedClass,
+                p.previousStock,
+                p.currentProduction,
+                p.distribution,
+                p.remainingStock,
+                p.unit,
+              ]);
+              const csvContent = '\uFEFF' + [
+                headers.join(','),
+                ...rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+              ].join('\n');
+              const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+              downloadBlob(blob, `Neraca_Produksi_Benih_${selectedMonth || 'Nasional'}.csv`);
+            }}
             className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-white text-slate-700 text-xs font-semibold border border-slate-200 shadow-2xs hover:bg-slate-50 transition-colors"
           >
             <Download className="w-4 h-4 text-emerald-700" />
-            <span>Ekspor Data (XLSX)</span>
+            <span>Ekspor Data (CSV/Excel)</span>
           </button>
 
           {canInputProduction ? (
@@ -531,7 +559,14 @@ export default function SeedProductionBalancePage() {
               <button
                 type="button"
                 onClick={() => {
-                  alert(`Mengunduh dokumen: ${selectedReportViewer.file}`);
+                  const safeTitle = selectedReportViewer.commodity.replace(/[^a-zA-Z0-9_-]/g, '_');
+                  const pdfBlob = generateSeedReportPdfBlob({
+                    title: selectedReportViewer.commodity,
+                    institution: selectedReportViewer.entity,
+                    period: selectedReportViewer.month,
+                    file: selectedReportViewer.file,
+                  });
+                  downloadBlob(pdfBlob, `Laporan_Produksi_${safeTitle}.pdf`);
                   setSelectedReportViewer(null);
                 }}
                 className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold flex items-center space-x-1.5"
