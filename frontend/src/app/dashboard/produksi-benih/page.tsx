@@ -26,12 +26,15 @@ import CustomDropdown, { DropdownOption } from '@/components/ui/CustomDropdown';
 import { PROVINCES_INDONESIA, COMMODITIES_BY_CATEGORY, INITIAL_SEED_PRODUCTIONS, INITIAL_PRODUCERS, getStoredCommodities, saveStoredCommodities } from '@/data/masterData';
 import { MonthlySeedProduction, PlantCategory, SeedClass, SeedUnit, UserRole } from '@/types';
 import { downloadBlob, generateSeedReportPdfBlob } from '@/lib/pdfDossier';
+import * as XLSX from 'xlsx';
 
 export default function SeedProductionBalancePage() {
   const [productions, setProductions] = useState<MonthlySeedProduction[]>(INITIAL_SEED_PRODUCTIONS);
   const [selectedCategory, setSelectedCategory] = useState<PlantCategory | 'semua'>('semua');
+  const [selectedCommodity, setSelectedCommodity] = useState<string>('semua');
   const [selectedEntity, setSelectedEntity] = useState<'semua' | 'BPSB' | 'LSSM'>('semua');
   const [selectedMonth, setSelectedMonth] = useState<string>('2026-09');
+  const [isPusdatinPreviewOpen, setIsPusdatinPreviewOpen] = useState(false);
   
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -221,10 +224,127 @@ export default function SeedProductionBalancePage() {
   // Filtered Production Records
   const filteredData = productions.filter(item => {
     const matchCategory = selectedCategory === 'semua' || item.category === selectedCategory;
+    const matchCommodity = selectedCommodity === 'semua' || item.commodity === selectedCommodity;
     const matchEntity = selectedEntity === 'semua' || item.reportingEntity === selectedEntity;
-    const matchMonth = item.reportingMonth === selectedMonth;
-    return matchCategory && matchEntity && matchMonth;
+    const matchMonth = !selectedMonth || item.reportingMonth === selectedMonth;
+    return matchCategory && matchCommodity && matchEntity && matchMonth;
   });
+
+  const distinctCommodities = Array.from(new Set(productions.map(p => p.commodity).filter(Boolean))).sort();
+
+  const buildPusdatinRows = (rows: MonthlySeedProduction[]) =>
+    rows.map((p, idx) => ({
+      'No': idx + 1,
+      'Periode_Bulan': p.reportingMonth,
+      'Sumber_Pelapor': p.reportingEntity,
+      'Nama_Produsen_Lembaga': p.producerName || (p.reportingEntity === 'LSSM' ? 'Produsen SMM Terakreditasi' : `BPSB ${p.province}`),
+      'Provinsi': p.province,
+      'Kabupaten_Kota': p.regency,
+      'Kelompok_Tanaman': p.category,
+      'Komoditas': p.commodity,
+      'Varietas': p.variety || '-',
+      'Kelas_Benih': p.seedClass,
+      'Satuan': p.unit,
+      'Stok_Bulan_Lalu': p.previousStock,
+      'Produksi_Bulan_Ini': p.currentProduction,
+      'Penyaluran_Bulan_Ini': p.distribution,
+      'Sisa_Stok_Akhir': p.remainingStock,
+    }));
+
+  const handleDownloadTemplateExcel = () => {
+    const sampleRows = [
+      {
+        'Periode_Bulan': selectedMonth || '2026-12',
+        'Sumber_Pelapor': 'BPSB',
+        'Nama_Produsen_Lembaga': 'PT Horti Mandiri Sejahtera',
+        'Provinsi': 'Jawa Barat',
+        'Kabupaten_Kota': 'Kabupaten Cianjur',
+        'Kelompok_Tanaman': 'sayuran',
+        'Komoditas': 'Cabai Rawit',
+        'Varietas': 'Cabai Garuda 01',
+        'Kelas_Benih': 'BR',
+        'Satuan': 'kg',
+        'Stok_Bulan_Lalu': 1000,
+        'Produksi_Bulan_Ini': 500,
+        'Penyaluran_Bulan_Ini': 300,
+      },
+    ];
+    const ws = XLSX.utils.json_to_sheet(sampleRows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Template_Pusdatin');
+    XLSX.writeFile(wb, 'Template_Import_Produksi_Pusdatin.xlsx');
+    setSuccessToast('Template Excel baku (format Pusdatin) berhasil diunduh.');
+    setTimeout(() => setSuccessToast(null), 4000);
+  };
+
+  const handleExportPusdatinExcel = () => {
+    const targetRows = filteredData.length > 0 ? filteredData : productions;
+    const ws = XLSX.utils.json_to_sheet(buildPusdatinRows(targetRows));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Pusdatin');
+    const komSuffix = selectedCommodity !== 'semua' ? `_${selectedCommodity.replace(/\s+/g, '_')}` : '';
+    XLSX.writeFile(wb, `Ekspor_Format_Pusdatin_${selectedMonth || 'Nasional'}${komSuffix}.xlsx`);
+    setSuccessToast(`Berhasil mengekspor ${targetRows.length} baris ke format Excel Pusdatin.`);
+    setTimeout(() => setSuccessToast(null), 4000);
+  };
+
+  const handleImportExcelFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const sheetName = wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json<Record<string, any>>(wb.Sheets[sheetName]);
+      if (!rows || rows.length === 0) {
+        alert('File Excel kosong atau format kolom tidak sesuai template.');
+        return;
+      }
+      const imported: MonthlySeedProduction[] = rows.map((r, i) => {
+        const prev = Number(r['Stok_Bulan_Lalu'] ?? r['previousStock'] ?? 0) || 0;
+        const prod = Number(r['Produksi_Bulan_Ini'] ?? r['currentProduction'] ?? 0) || 0;
+        const dist = Number(r['Penyaluran_Bulan_Ini'] ?? r['distribution'] ?? 0) || 0;
+        const rawCat = String(r['Kelompok_Tanaman'] ?? r['category'] ?? 'sayuran').toLowerCase();
+        const category: PlantCategory = rawCat.includes('buah')
+          ? 'buah'
+          : rawCat.includes('hias') || rawCat.includes('flori')
+          ? 'hias'
+          : rawCat.includes('obat') || rawCat.includes('bio')
+          ? 'obat'
+          : 'sayuran';
+
+        return {
+          id: `imp-${Date.now()}-${i}`,
+          reportingMonth: String(r['Periode_Bulan'] || selectedMonth || '2026-12'),
+          reportingEntity: String(r['Sumber_Pelapor'] || 'BPSB').toUpperCase() === 'LSSM' ? 'LSSM' : 'BPSB',
+          producerName: String(r['Nama_Produsen_Lembaga'] || 'Produsen Terdaftar'),
+          province: String(r['Provinsi'] || 'Jawa Barat'),
+          regency: String(r['Kabupaten_Kota'] || '-'),
+          category,
+          commodity: String(r['Komoditas'] || 'Cabai Rawit'),
+          variety: String(r['Varietas'] || '-'),
+          seedClass: (String(r['Kelas_Benih'] || 'BR') as SeedClass),
+          unit: (String(r['Satuan'] || 'kg') as SeedUnit),
+          previousStock: prev,
+          currentProduction: prod,
+          distribution: dist,
+          remainingStock: prev + prod - dist,
+          updatedAt: new Date().toISOString().split('T')[0],
+          signedReportFile: file.name,
+        };
+      });
+      setProductions(prev => [...imported, ...prev]);
+      if (imported[0]?.reportingMonth) {
+        setSelectedMonth(imported[0].reportingMonth);
+      }
+      setSuccessToast(`Berhasil mengimpor ${imported.length} baris data produksi dari Excel (${file.name}).`);
+      setTimeout(() => setSuccessToast(null), 5000);
+    } catch (err: any) {
+      alert(err?.message || 'Gagal membaca file Excel. Pastikan menggunakan template resmi.');
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   // Aggregated KPIs
   const totalStockLalu = filteredData.reduce((acc, p) => acc + p.previousStock, 0);
@@ -258,40 +378,43 @@ export default function SeedProductionBalancePage() {
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => {
-              const headers = [
-                'Periode', 'Lembaga Pelapor', 'Provinsi', 'Kabupaten/Kota',
-                'Kategori', 'Komoditas', 'Varietas', 'Kelas Benih',
-                'Stok Lalu', 'Produksi Bulan Ini', 'Penyaluran Bulan Ini', 'Sisa Stok', 'Satuan'
-              ];
-              const rows = productions.map((p) => [
-                p.reportingMonth,
-                p.producerName || p.reportingEntity,
-                p.province,
-                p.regency,
-                p.category,
-                p.commodity,
-                p.variety || '-',
-                p.seedClass,
-                p.previousStock,
-                p.currentProduction,
-                p.distribution,
-                p.remainingStock,
-                p.unit,
-              ]);
-              const csvContent = '\uFEFF' + [
-                headers.join(','),
-                ...rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-              ].join('\n');
-              const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-              downloadBlob(blob, `Neraca_Produksi_Benih_${selectedMonth || 'Nasional'}.csv`);
-            }}
-            className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-white text-slate-700 text-xs font-semibold border border-slate-200 shadow-2xs hover:bg-slate-50 transition-colors"
+            onClick={handleDownloadTemplateExcel}
+            className="inline-flex items-center space-x-1.5 px-3 py-2.5 rounded-xl bg-white text-slate-700 text-xs font-semibold border border-slate-200 shadow-2xs hover:bg-slate-50 transition-colors"
+            title="Unduh Template Excel Baku (Seragam Import & Pusdatin)"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-blue-600" />
+            <span>Template Excel</span>
+          </button>
+
+          {canInputProduction && (
+            <label className="inline-flex items-center space-x-1.5 px-3 py-2.5 rounded-xl bg-blue-50 text-blue-800 text-xs font-bold border border-blue-200 shadow-2xs hover:bg-blue-100 transition-colors cursor-pointer">
+              <Upload className="w-4 h-4 text-blue-700" />
+              <span>Impor Excel (.xlsx)</span>
+              <input
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                className="hidden"
+                onChange={handleImportExcelFile}
+              />
+            </label>
+          )}
+
+          <button
+            onClick={() => setIsPusdatinPreviewOpen(true)}
+            className="inline-flex items-center space-x-1.5 px-3 py-2.5 rounded-xl bg-amber-50 text-amber-900 text-xs font-bold border border-amber-200 shadow-2xs hover:bg-amber-100 transition-colors"
+          >
+            <FileText className="w-4 h-4 text-amber-700" />
+            <span>Display Format Pusdatin</span>
+          </button>
+
+          <button
+            onClick={handleExportPusdatinExcel}
+            className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-white text-emerald-900 text-xs font-bold border border-emerald-300 shadow-2xs hover:bg-emerald-50 transition-colors"
           >
             <Download className="w-4 h-4 text-emerald-700" />
-            <span>Ekspor Data (CSV/Excel)</span>
+            <span>Ekspor Format Pusdatin (.xlsx)</span>
           </button>
 
           {canInputProduction ? (
@@ -300,12 +423,12 @@ export default function SeedProductionBalancePage() {
               className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-800 text-white text-xs font-bold shadow-sm hover:bg-emerald-700 transition-all"
             >
               <Plus className="w-4 h-4 text-emerald-300" />
-              <span>Input Data Produksi</span>
+              <span>Input Data Manual</span>
             </button>
           ) : (
             <div className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold border border-slate-200 cursor-not-allowed">
               <Lock className="w-4 h-4 text-slate-400" />
-              <span>Input Khusus BPSB / SMM</span>
+              <span>Input Khusus BPSB / LSSM</span>
             </div>
           )}
         </div>
@@ -373,8 +496,8 @@ export default function SeedProductionBalancePage() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           
           {/* Period Filter */}
-          <div className="md:col-span-4 flex items-center space-x-2">
-            <span className="text-xs font-bold text-slate-700 whitespace-nowrap">Bulan Laporan:</span>
+          <div className="md:col-span-3 flex items-center space-x-2">
+            <span className="text-xs font-bold text-slate-700 whitespace-nowrap">Bulan:</span>
             <input
               type="month"
               value={selectedMonth}
@@ -384,10 +507,10 @@ export default function SeedProductionBalancePage() {
           </div>
 
           {/* Commodity Category Filter */}
-          <div className="md:col-span-5">
+          <div className="md:col-span-3">
             <CustomDropdown
               options={[
-                { value: 'semua', label: 'Semua Kategori (Sayuran, Buah, Hias, Biofarmaka)' },
+                { value: 'semua', label: 'Semua Kategori' },
                 { value: 'sayuran', label: 'Tanaman Sayuran' },
                 { value: 'buah', label: 'Tanaman Buah' },
                 { value: 'hias', label: 'Tanaman Hias' },
@@ -395,8 +518,23 @@ export default function SeedProductionBalancePage() {
               ]}
               value={selectedCategory}
               onChange={(val) => setSelectedCategory(val as PlantCategory | 'semua')}
-              placeholder="Filter Kategori Tanaman"
+              placeholder="Kategori Tanaman"
               size="sm"
+            />
+          </div>
+
+          {/* Specific Commodity Filter (Gaya BPS) */}
+          <div className="md:col-span-3">
+            <CustomDropdown
+              options={[
+                { value: 'semua', label: 'Semua Komoditas (Mode BPS)' },
+                ...distinctCommodities.map(c => ({ value: c, label: `Khusus: ${c}` }))
+              ]}
+              value={selectedCommodity}
+              onChange={(val) => setSelectedCommodity(val)}
+              placeholder="Ambil Komoditas Tertentu"
+              size="sm"
+              searchable
             />
           </div>
 
@@ -919,6 +1057,96 @@ export default function SeedProductionBalancePage() {
 
             </form>
 
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DISPLAY PRATINJAU FORMAT PUSDATIN */}
+      {isPusdatinPreviewOpen && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm overflow-y-auto pt-24 pb-8">
+          <div className="bg-white rounded-2xl max-w-5xl w-full max-h-[85vh] flex flex-col border border-slate-200 shadow-2xl overflow-hidden my-auto">
+            <div className="bg-gradient-to-r from-emerald-900 to-teal-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
+              <div>
+                <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider block">
+                  REKAPITULASI TERPADU STANDAR PUSDATIN KEMENTAN RI
+                </span>
+                <h3 className="font-heading font-extrabold text-base text-white">
+                  Display Data Format Pusdatin ({filteredData.length} Baris Terfilter)
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPusdatinPreviewOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-white/10 text-white/80 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-auto flex-1">
+              <table className="w-full text-left text-[11px] border-collapse">
+                <thead>
+                  <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 uppercase">
+                    <th className="p-2.5">No</th>
+                    <th className="p-2.5">Periode</th>
+                    <th className="p-2.5">Sumber</th>
+                    <th className="p-2.5">Produsen / Lembaga</th>
+                    <th className="p-2.5">Provinsi</th>
+                    <th className="p-2.5">Komoditas</th>
+                    <th className="p-2.5">Varietas</th>
+                    <th className="p-2.5">Kelas</th>
+                    <th className="p-2.5 text-right">Stok Lalu</th>
+                    <th className="p-2.5 text-right">Produksi</th>
+                    <th className="p-2.5 text-right">Salur</th>
+                    <th className="p-2.5 text-right">Sisa Stok</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(filteredData.length > 0 ? filteredData : productions).map((p, idx) => (
+                    <tr key={p.id} className="hover:bg-emerald-50/40">
+                      <td className="p-2.5 text-slate-500">{idx + 1}</td>
+                      <td className="p-2.5 font-mono">{p.reportingMonth}</td>
+                      <td className="p-2.5 font-bold">{p.reportingEntity}</td>
+                      <td className="p-2.5">{p.producerName || `BPSB ${p.province}`}</td>
+                      <td className="p-2.5">{p.province}</td>
+                      <td className="p-2.5 font-semibold text-emerald-900">{p.commodity}</td>
+                      <td className="p-2.5">{p.variety || '-'}</td>
+                      <td className="p-2.5 font-mono">{p.seedClass}</td>
+                      <td className="p-2.5 text-right">{p.previousStock.toLocaleString('id-ID')}</td>
+                      <td className="p-2.5 text-right text-emerald-700 font-semibold">+{p.currentProduction.toLocaleString('id-ID')}</td>
+                      <td className="p-2.5 text-right text-amber-700">-{p.distribution.toLocaleString('id-ID')}</td>
+                      <td className="p-2.5 text-right font-bold">{p.remainingStock.toLocaleString('id-ID')} {p.unit}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+              <span className="text-[11px] text-slate-600">
+                Format kolom ekspor telah diseragamkan dengan Template Import Excel agar siap dikirim ke Pusdatin.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPusdatinPreviewOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Tutup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportPusdatinExcel();
+                    setIsPusdatinPreviewOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Ekspor Excel Pusdatin (.xlsx)</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

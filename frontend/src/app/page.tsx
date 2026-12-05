@@ -137,11 +137,11 @@ export default function HomePage() {
     {
       image: '/images/panen_distribusi.jpg',
       badge: 'Regulasi & Pelepasan Varietas Terpadu',
-      title: 'Transparansi Pendaftaran Varietas Permentan 24/2025',
-      description: 'Proses uji kebenaran dan keunggulan varietas tanaman hortikultura yang akuntabel, sidang pleno TP2VH transparan, serta kepastian perlindungan hak pemulia tanaman secara publik.',
+      title: 'Transparansi Pendaftaran Varietas Tanaman Hortikultura',
+      description: 'Proses uji keunggulan dan kebenaran varietas tanaman hortikultura yang akuntabel serta sidang penilaian TP2VH yang transparan secara publik.',
       stats: [
         { value: 'SOP Resmi', label: 'Lampiran 1 & Lampiran 2.a' },
-        { value: 'Pasal 16', label: 'Penegakan Hukum Hak Pemulia' },
+        { value: 'Pasal 16', label: 'Masa Sanggah Publik 30 Hari' },
         { value: 'Online', label: 'Penerbitan SK Tanda Daftar' }
       ]
     }
@@ -413,7 +413,7 @@ export default function HomePage() {
                 >
                   <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 pointer-events-none" />
                   <ShieldCheck className="w-4 h-4 text-emerald-100 group-hover:rotate-6 transition-transform shrink-0" />
-                  <span className="whitespace-nowrap">SOP Permentan 24/2025</span>
+                  <span className="whitespace-nowrap">SOP Pendaftaran Varietas</span>
                 </a>
 
                 <a
@@ -492,10 +492,10 @@ export default function HomePage() {
                     <span>SOP Resmi Direktorat Perbenihan Hortikultura</span>
                   </div>
                   <h2 className="font-heading font-black text-2xl sm:text-3xl md:text-4xl text-slate-900 tracking-tight">
-                    Layanan Resmi Permentan 24/2025
+                    SOP Pendaftaran Varietas Tanaman Hortikultura
                   </h2>
                   <p className="text-xs sm:text-base text-slate-600 mt-2 leading-relaxed">
-                    Standar Operasional Prosedur (SOP) pendaftaran, penilaian naskah ilmiah hasil uji kebenaran dan keunggulan, serta perlindungan hak pemuliaan tanaman hortikultura secara terbuka.
+                    Standar Operasional Prosedur (SOP) pendaftaran serta penilaian naskah ilmiah hasil uji keunggulan dan kebenaran tanaman hortikultura secara terbuka.
                   </p>
                 </div>
 
@@ -622,12 +622,12 @@ export default function HomePage() {
                         Tahapan SOP 02
                       </span>
                       <h3 className="font-heading font-extrabold text-lg sm:text-xl text-slate-900 mt-1">
-                        2. Permohonan Sidang TP2VH
+                        2. Permohonan Penilaian Pendaftaran Varietas (TP2VH)
                       </h3>
                     </div>
 
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      Penilaian naskah hasil pengujian kebenaran dan keunggulan oleh Tim Penilai Pelepasan Varietas.
+                      Penilaian naskah ilmiah, hasil pengujian keunggulan dan kebenaran oleh Tim Penilai Pelepasan Varietas.
                     </p>
 
                     {/* Rincian Verifikasi */}
@@ -727,13 +727,13 @@ export default function HomePage() {
                 <div className="space-y-2 z-10 max-w-2xl">
                   <div className="text-xs font-black uppercase tracking-widest text-kementan-gold-400 flex items-center space-x-2">
                     <FileCheck className="w-3.5 h-3.5 text-kementan-gold-400" />
-                    <span>Modul Resmi Permentan 24/2025</span>
+                    <span>Modul Pendaftaran Varietas Tanaman Hortikultura</span>
                   </div>
                   <h3 className="font-heading font-black text-xl sm:text-3xl text-white tracking-tight">
-                    Masuk ke Modul Pendaftaran Varietas Online
+                    Pendaftaran Varietas Tanaman Hortikultura
                   </h3>
                   <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                    Ajukan dokumen Lampiran 1, ikuti penjadwalan sidang TP2VH, dan pantau masa sanggah publik secara transparan di sistem resmi Kementerian Pertanian RI.
+                    Ajukan dokumen Lampiran 1, ikuti penjadwalan penilaian varietas TP2VH, dan pantau masa sanggah publik secara transparan di sistem resmi Kementerian Pertanian RI.
                   </p>
                 </div>
 
@@ -743,7 +743,7 @@ export default function HomePage() {
                     className="relative group overflow-hidden w-full md:w-auto inline-flex items-center justify-center space-x-2 sm:space-x-3 px-6 sm:px-8 py-3.5 sm:py-4 rounded-full bg-gradient-to-r from-kementan-gold-500 via-amber-500 to-kementan-gold-600 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_6px_24px_rgba(217,119,6,0.4),inset_0_1px_1px_rgba(255,255,255,0.8)] border border-amber-300/60 hover:scale-105 active:scale-95 transition-all duration-300 text-center"
                   >
                     <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/50 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 pointer-events-none" />
-                    <span>Masuk ke Modul Pendaftaran Varietas Online</span>
+                    <span>Masuk ke Pendaftaran Varietas Hortikultura</span>
                     <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 group-hover:translate-x-1 transition-transform shrink-0" />
                   </Link>
                 </div>
@@ -922,7 +922,7 @@ export default function HomePage() {
                         : 'border-slate-200/80 bg-slate-50/70 opacity-60'
                     }`}>
                       <span className="text-[10px] font-black text-emerald-800 uppercase block">4. Tanda Daftar</span>
-                      <strong className="text-xs text-slate-900 block mt-1">Penerbitan SK PPVTPP</strong>
+                      <strong className="text-xs text-slate-900 block mt-1">Surat Rekomendasi Terbit (100% Masa Sanggah)</strong>
                       <div className="text-[11px] font-mono text-slate-700 mt-2">
                         {trackedApplication.registrationNumber || 'Menunggu Selesai Sanggah'}
                       </div>
@@ -1175,8 +1175,8 @@ export default function HomePage() {
                             <th className="py-3.5 px-3 min-w-[120px]">Komoditas</th>
                             <th className="py-3.5 px-3 min-w-[130px]">Kategori</th>
                             <th className="py-3.5 px-3 min-w-[170px]">Pemohon / Produsen</th>
-                            <th className="py-3.5 px-3 min-w-[160px]">Nomor SK Pelepasan</th>
-                            <th className="py-3.5 px-3 min-w-[140px]">SK Pendaftaran</th>
+                            <th className="py-3.5 px-3 min-w-[160px]">Nomor SK Tanda Daftar Varietas</th>
+                            <th className="py-3.5 px-3 min-w-[140px]">SK Pendaftaran / SK Varietas</th>
                             <th className="py-3.5 px-3 min-w-[160px]">SK Deskripsi</th>
                             <th className="py-3.5 px-2 text-center w-16">Tahun</th>
                             <th className="py-3.5 px-3 text-center w-24">Status</th>
@@ -1485,7 +1485,7 @@ export default function HomePage() {
                     KEMENTERIAN PERTANIAN REPUBLIK INDONESIA
                   </span>
                   <h3 className="font-heading font-black text-lg text-slate-900">
-                    Verifikasi Digital Tanda Daftar PPVTPP
+                    Verifikasi Digital Tanda Daftar Varietas
                   </h3>
                 </div>
               </div>
@@ -1777,7 +1777,7 @@ export default function HomePage() {
                     required
                     value={objectionForm.reason}
                     onChange={(e) => setObjectionForm({ ...objectionForm, reason: e.target.value })}
-                    placeholder="Jelaskan klaim hak pemuliaan, kesamaan materi genetik, atau data pembanding ilmiah..."
+                    placeholder="Jelaskan kesamaan materi genetik, data pembanding ilmiah, atau keberatan teknis lainnya..."
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs outline-none focus:border-amber-600"
                   />
                 </div>

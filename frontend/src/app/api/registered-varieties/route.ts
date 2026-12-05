@@ -126,7 +126,12 @@ export async function POST(request: NextRequest) {
       sk_pendaftaran,
       upload_deskripsi,
       sk_deskripsi,
-      wil_adaptasi, 
+      wil_adaptasi,
+      musim,
+      ketinggian,
+      keunggulan,
+      penciri,
+      upload_produk,
       tahan_opt 
     } = body;
 
@@ -143,6 +148,11 @@ export async function POST(request: NextRequest) {
     const finalNoReg = (sk_pendaftaran || no_reg || '').trim();
     const finalDeskripsi = (sk_deskripsi || upload_deskripsi || '').trim();
 
+    const composedWilAdaptasi = wil_adaptasi?.trim() || [
+      musim ? `Musim: ${musim}` : '',
+      ketinggian ? `Ketinggian: ${ketinggian}` : ''
+    ].filter(Boolean).join(' • ');
+
     const newItem = {
       id: newId,
       nama_varietas: nama_varietas.trim(),
@@ -153,8 +163,12 @@ export async function POST(request: NextRequest) {
       tahun_daftar: tahun_daftar ? String(tahun_daftar).trim() : new Date().getFullYear().toString(),
       no_reg: finalNoReg || '-',
       upload_deskripsi: finalDeskripsi || '',
-      upload_produk: '',
-      wil_adaptasi: wil_adaptasi ? wil_adaptasi.trim() : '',
+      upload_produk: upload_produk ? String(upload_produk).trim() : '',
+      wil_adaptasi: composedWilAdaptasi,
+      musim: musim ? String(musim).trim() : '',
+      ketinggian: ketinggian ? String(ketinggian).trim() : '',
+      keunggulan: keunggulan ? String(keunggulan).trim() : '',
+      penciri: penciri ? String(penciri).trim() : '',
       tahan_opt: tahan_opt ? tahan_opt.trim() : '',
     };
 
@@ -191,7 +205,12 @@ export async function PUT(request: NextRequest) {
       sk_pendaftaran,
       upload_deskripsi,
       sk_deskripsi,
-      wil_adaptasi, 
+      wil_adaptasi,
+      musim,
+      ketinggian,
+      keunggulan,
+      penciri,
+      upload_produk,
       tahan_opt 
     } = body;
 
@@ -215,17 +234,29 @@ export async function PUT(request: NextRequest) {
     const finalNoReg = sk_pendaftaran !== undefined ? sk_pendaftaran.trim() : (no_reg !== undefined ? no_reg.trim() : allData[index].no_reg);
     const finalDeskripsi = sk_deskripsi !== undefined ? sk_deskripsi.trim() : (upload_deskripsi !== undefined ? upload_deskripsi.trim() : allData[index].upload_deskripsi);
 
+    const composedWilAdaptasi = wil_adaptasi !== undefined
+      ? wil_adaptasi.trim()
+      : ([
+          musim ? `Musim: ${musim}` : '',
+          ketinggian ? `Ketinggian: ${ketinggian}` : ''
+        ].filter(Boolean).join(' • ') || allData[index].wil_adaptasi);
+
     allData[index] = {
       ...allData[index],
       nama_varietas: nama_varietas.trim(),
-      komoditas: komoditas ? komoditas.trim() : allData[index].komoditas,
+      komoditas: komoditas !== undefined ? komoditas.trim() : allData[index].komoditas,
       kategori: kategori || allData[index].kategori,
-      produsen: produsen ? produsen.trim() : allData[index].produsen,
+      produsen: produsen !== undefined ? produsen.trim() : allData[index].produsen,
       no_sk: no_sk.trim(),
-      tahun_daftar: tahun_daftar ? String(tahun_daftar).trim() : allData[index].tahun_daftar,
-      no_reg: finalNoReg || '-',
-      upload_deskripsi: finalDeskripsi || '',
-      wil_adaptasi: wil_adaptasi !== undefined ? wil_adaptasi.trim() : allData[index].wil_adaptasi,
+      tahun_daftar: tahun_daftar !== undefined ? String(tahun_daftar).trim() : allData[index].tahun_daftar,
+      no_reg: finalNoReg,
+      upload_deskripsi: finalDeskripsi,
+      upload_produk: upload_produk !== undefined ? String(upload_produk).trim() : (allData[index].upload_produk || ''),
+      wil_adaptasi: composedWilAdaptasi,
+      musim: musim !== undefined ? String(musim).trim() : (allData[index].musim || ''),
+      ketinggian: ketinggian !== undefined ? String(ketinggian).trim() : (allData[index].ketinggian || ''),
+      keunggulan: keunggulan !== undefined ? String(keunggulan).trim() : (allData[index].keunggulan || ''),
+      penciri: penciri !== undefined ? String(penciri).trim() : (allData[index].penciri || ''),
       tahan_opt: tahan_opt !== undefined ? tahan_opt.trim() : allData[index].tahan_opt,
     };
 

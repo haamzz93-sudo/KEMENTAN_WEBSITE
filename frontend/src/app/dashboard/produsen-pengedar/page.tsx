@@ -26,9 +26,51 @@ import CustomDropdown, { DropdownOption } from '@/components/ui/CustomDropdown';
 import { PROVINCES_INDONESIA, COMMODITIES_BY_CATEGORY, INITIAL_PRODUCERS, getStoredCommodities, saveStoredCommodities } from '@/data/masterData';
 import { ProducerDistributor, SeedUnit } from '@/types';
 import { downloadBlob, generateProducerLegitimacyPdfBlob } from '@/lib/pdfDossier';
+import proseedProducersRaw from '@/data/proseed_producers.json';
+import * as XLSX from 'xlsx';
+
+const PROVINCE_ID_MAP: Record<string, string> = {
+  '11': 'Aceh', '12': 'Sumatera Utara', '13': 'Sumatera Barat', '14': 'Riau',
+  '15': 'Jambi', '16': 'Sumatera Selatan', '17': 'Bengkulu', '18': 'Lampung',
+  '19': 'Kep. Bangka Belitung', '21': 'Kep. Riau', '31': 'DKI Jakarta',
+  '32': 'Jawa Barat', '33': 'Jawa Tengah', '34': 'DI Yogyakarta', '35': 'Jawa Timur',
+  '36': 'Banten', '51': 'Bali', '52': 'Nusa Tenggara Barat', '53': 'Nusa Tenggara Timur',
+  '61': 'Kalimantan Barat', '62': 'Kalimantan Tengah', '63': 'Kalimantan Selatan',
+  '64': 'Kalimantan Timur', '65': 'Kalimantan Utara', '71': 'Sulawesi Utara',
+  '72': 'Sulawesi Tengah', '73': 'Sulawesi Selatan', '74': 'Sulawesi Tenggara',
+  '75': 'Gorontalo', '76': 'Sulawesi Barat', '81': 'Maluku', '82': 'Maluku Utara',
+  '91': 'Papua Barat', '94': 'Papua'
+};
+
+const MIGRATED_PROSEED_PRODUCERS: ProducerDistributor[] = ((proseedProducersRaw as any)?.produsen || [])
+  .slice(0, 150)
+  .map((row: any, idx: number) => ({
+    id: `proseed-prod-${row.id || idx}`,
+    regNumber: row.kode_reg || row.kode_produsen || `PROSEED-PROD-${String(idx + 1).padStart(4, '0')}`,
+    businessName: row.nama_produsen || 'Produsen Hortikultura',
+    ownerName: row.nama_kepala || row.nama_produsen || '-',
+    roleType: String(row.status_usaha || '').toLowerCase().includes('pengedar') ? 'pengedar' : 'produsen',
+    competencyCertNumber: row.no_smm || row.kode_reg || `BPSB-MIGRASI-${idx + 1}/2025`,
+    certExpiryDate: '2027-12-31',
+    province: PROVINCE_ID_MAP[String(row.provinces_id || '32')] || 'Jawa Barat',
+    regency: 'Wilayah Binaan BPSB',
+    address: row.alamat || '-',
+    phone: row.no_telp || '-',
+    commodity: 'Hortikultura Terdaftar',
+    variety: 'Multi-Varietas PROSEED',
+    landAreaHa: 2.5,
+    annualCapacity: 15000,
+    unit: 'kg',
+    applicationType: 'perpanjangan',
+    status: 'aktif',
+    createdAt: '2025-10-01',
+  }));
 
 export default function ProducerDistributorPage() {
-  const [producers, setProducers] = useState<ProducerDistributor[]>(INITIAL_PRODUCERS);
+  const [producers, setProducers] = useState<ProducerDistributor[]>([
+    ...INITIAL_PRODUCERS,
+    ...MIGRATED_PROSEED_PRODUCERS,
+  ]);
   const [selectedProvince, setSelectedProvince] = useState<string>('Semua');
   const [filterRole, setFilterRole] = useState<'semua' | 'produsen' | 'pengedar'>('semua');
   const [searchQuery, setSearchQuery] = useState('');
@@ -371,7 +413,38 @@ export default function ProducerDistributorPage() {
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Ekspor Template Akun User & Password Produsen */}
+          <button
+            onClick={() => {
+              const accountRows = producers.map((p, idx) => {
+                const slug = p.businessName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20);
+                return {
+                  No: idx + 1,
+                  Nama_Perusahaan_Poktan: p.businessName,
+                  Username: `${slug}_${idx + 1}`,
+                  Password_Default: '123456',
+                  Role: 'applicant',
+                  Status_LSSM: p.competencyCertNumber?.includes('SMM') || p.competencyCertNumber?.includes('LSSM') ? 'LSSM_AKTIF' : 'NON_LSSM',
+                  Provinsi: p.province,
+                  No_Sertifikat: p.competencyCertNumber,
+                  Telepon: p.phone,
+                };
+              });
+              const ws = XLSX.utils.json_to_sheet(accountRows);
+              const wb = XLSX.utils.book_new();
+              XLSX.utils.book_append_sheet(wb, ws, 'Template_Akun_Produsen');
+              XLSX.writeFile(wb, 'Template_User_Password_Produsen_Kementan.xlsx');
+              setSuccessToast(`Berhasil mengekspor ${accountRows.length} template akun & password default (123456) produsen.`);
+              setTimeout(() => setSuccessToast(null), 4000);
+            }}
+            className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 text-amber-900 text-xs font-bold border border-amber-200 shadow-2xs hover:bg-amber-100 transition-colors"
+            title="Unduh Template Excel User & Password Default Semua Produsen"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-amber-700" />
+            <span>Template Akun Produsen</span>
+          </button>
+
           {/* Export Excel Resmi */}
           <button
             onClick={handleExportExcel}

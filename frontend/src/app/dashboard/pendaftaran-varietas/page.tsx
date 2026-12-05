@@ -70,6 +70,9 @@ export default function VarietyRegistrationPage() {
   const [loading, setLoading] = useState(false);
   const [noticeFile, setNoticeFile] = useState<File | null>(null);
   const [evaluationFile, setEvaluationFile] = useState<File | null>(null);
+  const [currentRole, setCurrentRole] = useState<string>('applicant');
+
+  const canVerifyOrJudge = currentRole === 'super_admin' || currentRole === 'tp2vh';
 
   // Load varieties directly from MySQL Backend
   const loadData = async () => {
@@ -90,6 +93,8 @@ export default function VarietyRegistrationPage() {
   };
 
   useEffect(() => {
+    const savedRole = localStorage.getItem('sim_benih_role');
+    if (savedRole) setCurrentRole(savedRole);
     loadData();
   }, []);
 
@@ -356,7 +361,7 @@ export default function VarietyRegistrationPage() {
           objection_days_left: 0,
           recommendation_letter_no: recNo,
           registration_number: regNo,
-          status_text: 'Selesai — Surat Rekomendasi Terbit & Tanda Daftar PPVTPP Aktif'
+          status_text: 'Selesai — Surat Rekomendasi Terbit (100% Masa Sanggah)'
         })
       });
       await loadData();
@@ -369,14 +374,14 @@ export default function VarietyRegistrationPage() {
             objectionDaysLeft: 0,
             recommendationLetterNo: recNo,
             registrationNumber: regNo,
-            statusText: 'Selesai — Surat Rekomendasi Terbit & Tanda Daftar PPVTPP Aktif',
+            statusText: 'Selesai — Surat Rekomendasi Terbit (100% Masa Sanggah)',
           };
         }
         return app;
       }));
     }
 
-    setSuccessToast('Surat Rekomendasi Pendaftaran & Tanda Daftar resmi berhasil diterbitkan dan masuk ke Katalog Publik.');
+    setSuccessToast('Surat Rekomendasi Pendaftaran & Nomor Registrasi Varietas resmi berhasil diterbitkan.');
     setTimeout(() => setSuccessToast(null), 4000);
   };
 
@@ -639,8 +644,8 @@ export default function VarietyRegistrationPage() {
 
                 <div className="flex items-center space-x-2">
                   
-                  {/* Layanan 1 Action: Verifikasi Rencana Uji */}
-                  {item.currentStage === 'layanan_1_rencana_uji' && (
+                  {/* Layanan 1 Action: Verifikasi Rencana Uji (Khusus TP2VH & Super Admin) */}
+                  {canVerifyOrJudge && item.currentStage === 'layanan_1_rencana_uji' && (
                     <button
                       onClick={() => handleApproveNotice(item.id)}
                       className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-kementan-forest-900 text-white text-xs font-bold transition-colors"
@@ -650,8 +655,8 @@ export default function VarietyRegistrationPage() {
                     </button>
                   )}
 
-                  {/* Layanan 2 Action: Evaluasi Sidang TP2VH */}
-                  {item.currentStage === 'layanan_2_permohonan_sidang' && (
+                  {/* Layanan 2 Action: Evaluasi Sidang TP2VH (Khusus TP2VH & Super Admin) */}
+                  {canVerifyOrJudge && item.currentStage === 'layanan_2_permohonan_sidang' && (
                     <button
                       onClick={() => {
                         setSelectedApp(item);
@@ -664,14 +669,14 @@ export default function VarietyRegistrationPage() {
                     </button>
                   )}
 
-                  {/* Layanan 3 Action: Selesaikan Masa Sanggah & Terbitkan SK */}
-                  {item.currentStage === 'layanan_3_masa_sanggah' && (
+                  {/* Layanan 3 Action: Selesaikan Masa Sanggah & Terbitkan Nomor Registrasi (Khusus TP2VH & Super Admin) */}
+                  {canVerifyOrJudge && item.currentStage === 'layanan_3_masa_sanggah' && (
                     <button
                       onClick={() => handleFinalizeRegistration(item.id)}
                       className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-kementan-gold-600 text-slate-950 text-xs font-bold shadow-xs transition-colors"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Terbitkan Tanda Daftar PPVTPP</span>
+                      <span>Terbitkan Nomor Registrasi</span>
                     </button>
                   )}
 
@@ -683,14 +688,16 @@ export default function VarietyRegistrationPage() {
                     <span>Unduh Berkas</span>
                   </button>
 
-                  <button
-                    onClick={() => handleDeleteApp(item.id, item.proposedVarietyName)}
-                    className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition-colors"
-                    title="Hapus Permohonan dari Database"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Hapus</span>
-                  </button>
+                  {canVerifyOrJudge && (
+                    <button
+                      onClick={() => handleDeleteApp(item.id, item.proposedVarietyName)}
+                      className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition-colors"
+                      title="Hapus Permohonan dari Database"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Hapus</span>
+                    </button>
+                  )}
                 </div>
               </div>
 

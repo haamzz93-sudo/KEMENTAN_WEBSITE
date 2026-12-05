@@ -28,9 +28,14 @@ import {
   Apple,
   Flower2,
   Pill,
-  Calendar
+  Calendar,
+  Upload,
+  Image as ImageIcon,
+  Sun,
+  Mountain
 } from 'lucide-react';
 import CustomDropdown, { DropdownOption } from '@/components/ui/CustomDropdown';
+import { INITIAL_PRODUCERS } from '@/data/masterData';
 
 interface RegisteredVarietyItem {
   id: number;
@@ -46,6 +51,10 @@ interface RegisteredVarietyItem {
   sk_deskripsi?: string;
   upload_produk?: string;
   wil_adaptasi?: string;
+  musim?: string;
+  ketinggian?: string;
+  keunggulan?: string;
+  penciri?: string;
   tahan_opt?: string;
 }
 
@@ -98,9 +107,20 @@ export default function RegisteredVarietiesPage() {
     tahun_daftar: new Date().getFullYear().toString(),
     no_reg: '',
     upload_deskripsi: '',
+    upload_produk: '',
     wil_adaptasi: '',
+    musim: 'Keduanya (Hujan & Kemarau)',
+    ketinggian: '',
+    keunggulan: '',
+    penciri: '',
     tahan_opt: ''
   });
+  const [selectedAltitudes, setSelectedAltitudes] = useState<string[]>([]);
+  const [customAltitude, setCustomAltitude] = useState('');
+  const [producerAccounts, setProducerAccounts] = useState<string[]>([]);
+  const [isCustomProducer, setIsCustomProducer] = useState(false);
+  const [uploadingDesk, setUploadingDesk] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<RegisteredVarietyItem | null>(null);
   const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
@@ -145,20 +165,62 @@ export default function RegisteredVarietiesPage() {
     fetchData();
   }, [search, selectedKategori, selectedTahun, page, limit]);
 
+  // Load registered producer/applicant accounts for uniform dropdown
+  useEffect(() => {
+    const loadProducerAccounts = async () => {
+      const names = new Set<string>(INITIAL_PRODUCERS.map(p => p.businessName));
+      try {
+        const res = await fetch('/api/users');
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.data)) {
+            json.data.forEach((u: any) => {
+              if (u.role === 'applicant' || u.role === 'produsen') {
+                if (u.agency_name) names.add(u.agency_name);
+                else if (u.name) names.add(u.name);
+              }
+            });
+          }
+        }
+      } catch {}
+      setProducerAccounts(Array.from(names).sort());
+    };
+    loadProducerAccounts();
+  }, []);
+
+  const uploadFileToServer = async (file: File): Promise<string | null> => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/upload', { method: 'POST', body: fd });
+    if (res.ok) {
+      const json = await res.json();
+      return json.url || null;
+    }
+    return null;
+  };
+
   // Open Form for CREATE
   const handleOpenCreate = () => {
     setIsEditMode(false);
+    setSelectedAltitudes([]);
+    setCustomAltitude('');
+    setIsCustomProducer(false);
     setFormData({
       id: 0,
       nama_varietas: '',
       komoditas: '',
       kategori: 'Tanaman Sayuran',
-      produsen: '',
+      produsen: producerAccounts[0] || '',
       no_sk: '',
       tahun_daftar: new Date().getFullYear().toString(),
       no_reg: '',
       upload_deskripsi: '',
+      upload_produk: '',
       wil_adaptasi: '',
+      musim: 'Keduanya (Hujan & Kemarau)',
+      ketinggian: '',
+      keunggulan: '',
+      penciri: '',
       tahan_opt: ''
     });
     setIsFormModalOpen(true);
@@ -168,6 +230,9 @@ export default function RegisteredVarietiesPage() {
   const handleOpenEdit = (item: RegisteredVarietyItem, e: React.MouseEvent) => {
     e.stopPropagation();
     setIsEditMode(true);
+    setIsCustomProducer(!!item.produsen && !producerAccounts.includes(item.produsen));
+    setSelectedAltitudes([]);
+    setCustomAltitude(item.ketinggian || '');
     setFormData({
       id: item.id,
       nama_varietas: item.nama_varietas,
@@ -178,7 +243,12 @@ export default function RegisteredVarietiesPage() {
       tahun_daftar: item.tahun_daftar,
       no_reg: item.no_reg && item.no_reg !== '-' ? item.no_reg : (item.sk_pendaftaran || ''),
       upload_deskripsi: item.upload_deskripsi && item.upload_deskripsi !== '-' ? item.upload_deskripsi : (item.sk_deskripsi || ''),
+      upload_produk: item.upload_produk || '',
       wil_adaptasi: item.wil_adaptasi || '',
+      musim: item.musim || 'Keduanya (Hujan & Kemarau)',
+      ketinggian: item.ketinggian || '',
+      keunggulan: item.keunggulan || '',
+      penciri: item.penciri || '',
       tahan_opt: item.tahan_opt || ''
     });
     setIsFormModalOpen(true);
@@ -203,10 +273,23 @@ export default function RegisteredVarietiesPage() {
       const url = '/api/registered-varieties';
       const method = isEditMode ? 'PUT' : 'POST';
 
+      const combinedKetinggian = [
+        ...selectedAltitudes,
+        customAltitude.trim()
+      ].filter(Boolean).join(', ');
+      const payloadToSend = {
+        ...formData,
+        ketinggian: combinedKetinggian || formData.ketinggian,
+        wil_adaptasi: [
+          formData.musim ? `Musim: ${formData.musim}` : '',
+          (combinedKetinggian || formData.ketinggian) ? `Ketinggian: ${combinedKetinggian || formData.ketinggian}` : ''
+        ].filter(Boolean).join(' • ') || formData.wil_adaptasi,
+      };
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(payloadToSend)
       });
 
       const json = await res.json();
@@ -587,8 +670,8 @@ export default function RegisteredVarietiesPage() {
                 <th className="py-3.5 px-3 min-w-[120px]">Komoditas</th>
                 <th className="py-3.5 px-3 min-w-[130px]">Kategori</th>
                 <th className="py-3.5 px-3 min-w-[170px]">Pemohon / Produsen</th>
-                <th className="py-3.5 px-3 min-w-[160px]">Nomor SK Pelepasan</th>
-                <th className="py-3.5 px-3 min-w-[140px]">SK Pendaftaran</th>
+                <th className="py-3.5 px-3 min-w-[160px]">Nomor SK Tanda Daftar Varietas</th>
+                <th className="py-3.5 px-3 min-w-[140px]">SK Pendaftaran / SK Varietas</th>
                 <th className="py-3.5 px-3 min-w-[160px]">SK Deskripsi</th>
                 <th className="py-3.5 px-2 text-center w-16">Tahun</th>
                 <th className="py-3.5 px-3 text-center w-24">Status</th>
@@ -879,10 +962,10 @@ export default function RegisteredVarietiesPage() {
                 </div>
               </div>
 
-              {/* NOMOR SK PELEPASAN */}
+              {/* NOMOR SK TANDA DAFTAR VARIETAS */}
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Nomor SK Pelepasan (Menteri Pertanian) <span className="text-rose-500">*</span>
+                  Nomor SK Tanda Daftar Varietas (Menteri Pertanian) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -894,12 +977,12 @@ export default function RegisteredVarietiesPage() {
                 />
               </div>
 
-              {/* SK PENDAFTARAN & SK DESKRIPSI */}
+              {/* SK PENDAFTARAN / SK VARIETAS & UPLOAD SK DESKRIPSI */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
                     <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Nomor SK Pendaftaran / Tanda Daftar</span>
+                    <span>Nomor SK Pendaftaran / SK Varietas</span>
                   </label>
                   <input
                     type="text"
@@ -913,43 +996,230 @@ export default function RegisteredVarietiesPage() {
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5 text-blue-600" />
-                    <span>SK Deskripsi / Dokumen Naskah</span>
+                    <span>SK Deskripsi / Upload Dokumen PDF</span>
                   </label>
+                  <div className="space-y-1.5">
+                    <input
+                      type="text"
+                      placeholder="Nama dokumen atau URL PDF"
+                      value={formData.upload_deskripsi}
+                      onChange={(e) => setFormData({ ...formData, upload_deskripsi: e.target.value })}
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer text-[11px] font-semibold">
+                      <Upload className="w-3 h-3" />
+                      <span>{uploadingDesk ? 'Mengunggah PDF...' : 'Upload Dokumen SK (PDF)'}</span>
+                      <input
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setUploadingDesk(true);
+                          try {
+                            const url = await uploadFileToServer(file);
+                            if (url) {
+                              setFormData(prev => ({ ...prev, upload_deskripsi: url }));
+                              showToast('Dokumen SK Deskripsi (PDF) berhasil diunggah!');
+                            }
+                          } finally {
+                            setUploadingDesk(false);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* PEMOHON / PRODUSEN (DROPDOWN TERHUBUNG AKUN TERDAFTAR) */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-700">
+                    Pemohon / Badan Usaha / Poktan (Sesuai Akun Terdaftar)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setIsCustomProducer(!isCustomProducer)}
+                    className="text-[10px] font-semibold text-emerald-700 hover:underline"
+                  >
+                    {isCustomProducer ? 'Pilih dari Dropdown Akun' : '+ Ketik Manual'}
+                  </button>
+                </div>
+                {!isCustomProducer ? (
+                  <CustomDropdown
+                    value={formData.produsen}
+                    onChange={(val) => setFormData({ ...formData, produsen: val })}
+                    options={producerAccounts.map((name) => ({ value: name, label: name }))}
+                    placeholder="Pilih Pemohon / Badan Usaha Terdaftar..."
+                    searchable
+                  />
+                ) : (
                   <input
                     type="text"
-                    placeholder="Contoh: Cabai Rawit K1SM3.pdf / SK-DESK-2026-01"
-                    value={formData.upload_deskripsi}
-                    onChange={(e) => setFormData({ ...formData, upload_deskripsi: e.target.value })}
+                    placeholder="Contoh: PT. East West Seed Indonesia"
+                    value={formData.produsen}
+                    onChange={(e) => setFormData({ ...formData, produsen: e.target.value })}
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                )}
+              </div>
+
+              {/* WILAYAH ADAPTASI TERPISAH: MUSIM & KETINGGIAN */}
+              <div className="p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/80 space-y-3">
+                <div className="text-[11px] font-bold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Mountain className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Wilayah Adaptasi (Musim & Ketinggian)</span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                    <Sun className="w-3.5 h-3.5 text-amber-500" />
+                    <span>1. Musim Tanam</span>
+                  </label>
+                  <CustomDropdown
+                    value={formData.musim}
+                    onChange={(val) => setFormData({ ...formData, musim: val })}
+                    options={[
+                      { value: 'Musim Hujan', label: 'Musim Hujan' },
+                      { value: 'Musim Kemarau', label: 'Musim Kemarau' },
+                      { value: 'Keduanya (Hujan & Kemarau)', label: 'Keduanya (Hujan & Kemarau)' },
+                    ]}
+                    placeholder="Pilih Musim Tanam..."
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-[11px] font-semibold text-slate-700">
+                      2. Ketinggian Tempat (Bisa Pilih Lebih dari Satu)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allAlt = [
+                          'Dataran Rendah (0-400 mdpl)',
+                          'Dataran Menengah (400-700 mdpl)',
+                          'Dataran Tinggi (>700 mdpl)'
+                        ];
+                        setSelectedAltitudes(selectedAltitudes.length === 3 ? [] : allAlt);
+                      }}
+                      className="text-[10px] font-semibold text-emerald-700 hover:underline"
+                    >
+                      {selectedAltitudes.length === 3 ? 'Hapus Semua' : 'Pilih Semua Ketinggian'}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
+                    {[
+                      'Dataran Rendah (0-400 mdpl)',
+                      'Dataran Menengah (400-700 mdpl)',
+                      'Dataran Tinggi (>700 mdpl)'
+                    ].map((alt) => {
+                      const checked = selectedAltitudes.includes(alt);
+                      return (
+                        <label
+                          key={alt}
+                          className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-[11px] cursor-pointer transition-colors ${
+                            checked
+                              ? 'bg-emerald-100/80 border-emerald-400 text-emerald-950 font-semibold'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => {
+                              setSelectedAltitudes(prev =>
+                                prev.includes(alt) ? prev.filter(x => x !== alt) : [...prev, alt]
+                              );
+                            }}
+                            className="rounded text-emerald-700 focus:ring-emerald-600"
+                          />
+                          <span>{alt}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Atau ketik ketinggian spesifik / rentang manual (Contoh: 150 - 550 mdpl)"
+                    value={customAltitude}
+                    onChange={(e) => setCustomAltitude(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+              </div>
+
+              {/* KEUNGGULAN & PENCIRI TERPISAH */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Keunggulan Varietas
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Contoh: Produksi tinggi 18 ton/ha, umur genjah 75 HST"
+                    value={formData.keunggulan}
+                    onChange={(e) => setFormData({ ...formData, keunggulan: e.target.value })}
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Penciri Utama / Karakteristik
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Contoh: Daun hijau tua, buah mengerucut, kelopak bunga tegak"
+                    value={formData.penciri}
+                    onChange={(e) => setFormData({ ...formData, penciri: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
               </div>
 
-              {/* PEMOHON / PRODUSEN */}
+              {/* UPLOAD FOTO KARAKTER PENCIRI / PRODUK PEMBANDING */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Pemohon / Badan Usaha / Poktan
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Upload Foto Karakter Penciri / Produk Pembanding (Visual)</span>
                 </label>
-                <input
-                  type="text"
-                  placeholder="Contoh: PT. East West Seed Indonesia"
-                  value={formData.produsen}
-                  onChange={(e) => setFormData({ ...formData, produsen: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Wilayah Adaptasi & Ketinggian (Opsional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Contoh: Dataran Rendah hingga Menengah (100 - 600 mdpl)"
-                  value={formData.wil_adaptasi}
-                  onChange={(e) => setFormData({ ...formData, wil_adaptasi: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
+                <div className="flex items-center gap-3">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer text-xs font-semibold">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{uploadingPhoto ? 'Mengunggah Foto...' : 'Pilih Foto Produk / Penciri'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadingPhoto(true);
+                        try {
+                          const url = await uploadFileToServer(file);
+                          if (url) {
+                            setFormData(prev => ({ ...prev, upload_produk: url }));
+                            showToast('Foto karakter penciri berhasil diunggah!');
+                          }
+                        } finally {
+                          setUploadingPhoto(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  {formData.upload_produk && (
+                    <div className="flex items-center gap-2">
+                      <img
+                        src={formData.upload_produk}
+                        alt="Preview Penciri"
+                        className="w-10 h-10 rounded-lg object-cover border border-slate-200"
+                      />
+                      <span className="text-[11px] text-emerald-700 font-semibold">Foto terlampir</span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -1072,6 +1342,34 @@ export default function RegisteredVarietiesPage() {
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                   <span className="text-[11px] font-semibold text-slate-400 block">Ketahanan Hama / Penyakit (OPT)</span>
                   <span className="text-xs text-slate-700 mt-0.5 block">{selectedDetail.tahan_opt}</span>
+                </div>
+              )}
+
+              {(selectedDetail.keunggulan || selectedDetail.penciri) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {selectedDetail.keunggulan && (
+                    <div className="p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200">
+                      <span className="text-[11px] font-semibold text-emerald-800 block">Keunggulan Varietas</span>
+                      <span className="text-xs text-slate-700 mt-0.5 block">{selectedDetail.keunggulan}</span>
+                    </div>
+                  )}
+                  {selectedDetail.penciri && (
+                    <div className="p-3.5 rounded-xl bg-amber-50/40 border border-amber-200">
+                      <span className="text-[11px] font-semibold text-amber-800 block">Penciri Utama</span>
+                      <span className="text-xs text-slate-700 mt-0.5 block">{selectedDetail.penciri}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {selectedDetail.upload_produk && selectedDetail.upload_produk.startsWith('/uploads/') && (
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <span className="text-[11px] font-semibold text-slate-500 block mb-2">Foto Karakter Penciri / Pembanding Visual</span>
+                  <img
+                    src={selectedDetail.upload_produk}
+                    alt={selectedDetail.nama_varietas}
+                    className="max-h-48 rounded-xl border border-slate-200 object-contain bg-white"
+                  />
                 </div>
               )}
             </div>

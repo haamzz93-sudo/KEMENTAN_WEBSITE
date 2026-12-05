@@ -45,6 +45,7 @@ interface UserRecord {
   agency_name?: string;
   phone?: string;
   status: 'active' | 'inactive';
+  has_lssm?: boolean;
   created_at?: string;
 }
 
@@ -173,7 +174,8 @@ export default function PenggunaManagementPage() {
     province: 'Jawa Barat',
     agency_name: '',
     phone: '',
-    status: 'active' as 'active' | 'inactive'
+    status: 'active' as 'active' | 'inactive',
+    has_lssm: false
   });
 
   const fetchUsers = async () => {
@@ -232,7 +234,8 @@ export default function PenggunaManagementPage() {
       province: 'Jawa Barat',
       agency_name: '',
       phone: '',
-      status: 'active'
+      status: 'active',
+      has_lssm: false
     });
     setModalOpen(true);
   };
@@ -248,7 +251,8 @@ export default function PenggunaManagementPage() {
       province: u.province || '',
       agency_name: u.agency_name || '',
       phone: u.phone || '',
-      status: u.status
+      status: u.status,
+      has_lssm: Boolean(u.has_lssm)
     });
     setModalOpen(true);
   };
@@ -923,6 +927,23 @@ export default function PenggunaManagementPage() {
                   />
                 </div>
               </div>
+
+              {formData.role === 'applicant' && (
+                <label className="flex items-start space-x-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!!formData.has_lssm}
+                    onChange={(e) => setFormData({ ...formData, has_lssm: e.target.checked })}
+                    className="mt-0.5 rounded text-emerald-700 focus:ring-emerald-600"
+                  />
+                  <div className="text-xs">
+                    <div className="font-bold text-amber-950">Akun Terakreditasi LSSM (Input Produksi Mandiri)</div>
+                    <div className="text-[11px] text-amber-800">
+                      Jika dicentang, perusahaan ini dapat mengakses 2 layanan sekaligus (Pendaftaran Varietas + Laporan Produksi Mandiri Modul B). Jika tidak, laporan produksi diinput oleh petugas BPSB.
+                    </div>
+                  </div>
+                </label>
+              )}
 
               {!editUser && (
                 <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-900 space-y-0.5">
