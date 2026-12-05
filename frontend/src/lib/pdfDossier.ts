@@ -198,3 +198,33 @@ export function generateSeedReportPdfBlob(report: {
     'Dokumen rekapitulasi neraca benih resmi Portal SIM-BENIH HORTI Kementan RI.'
   );
 }
+
+/**
+ * Generates an official login credential PDF card for a producer/applicant account.
+ */
+export function generateProducerAccountPdfBlob(acc: {
+  businessName: string;
+  username: string;
+  email: string;
+  password?: string;
+  province?: string;
+  certNumber?: string;
+  hasLssm?: boolean;
+}): Blob {
+  return buildSimplePdfBlob(
+    'DIREKTORAT PERBENIHAN HORTIKULTURA - KARTU AKUN RESMI',
+    'Kredensial Akses Portal SIM-BENIH HORTI (https://kementan.unsmadiun.id/login)',
+    [
+      ['Nama Badan Usaha / Produsen', acc.businessName],
+      ['Username Login', acc.username],
+      ['Email Terdaftar', acc.email],
+      ['Password Default', acc.password || '123456'],
+      ['Hak Akses Role', 'Produsen / Pemohon (applicant)'],
+      ['Status Akreditasi LSSM', acc.hasLssm ? 'TERAKREDITASI LSSM (Input Produksi Mandiri)' : 'NON-LSSM (Pelaporan Produksi via BPSB)'],
+      ['Wilayah Provinsi', acc.province || '-'],
+      ['Nomor Registrasi / Sertifikat', acc.certNumber || '-'],
+      ['URL Portal Login', 'https://kementan.unsmadiun.id/login'],
+    ],
+    'Harap segera mengganti password default setelah login pertama melalui menu Profil & Akun Saya.'
+  );
+}

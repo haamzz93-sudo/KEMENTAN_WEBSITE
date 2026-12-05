@@ -25,7 +25,7 @@ import {
 import CustomDropdown, { DropdownOption } from '@/components/ui/CustomDropdown';
 import { PROVINCES_INDONESIA, COMMODITIES_BY_CATEGORY, INITIAL_PRODUCERS, getStoredCommodities, saveStoredCommodities } from '@/data/masterData';
 import { ProducerDistributor, SeedUnit } from '@/types';
-import { downloadBlob, generateProducerLegitimacyPdfBlob } from '@/lib/pdfDossier';
+import { downloadBlob, generateProducerLegitimacyPdfBlob, generateProducerAccountPdfBlob } from '@/lib/pdfDossier';
 import proseedProducersRaw from '@/data/proseed_producers.json';
 import * as XLSX from 'xlsx';
 
@@ -43,7 +43,6 @@ const PROVINCE_ID_MAP: Record<string, string> = {
 };
 
 const MIGRATED_PROSEED_PRODUCERS: ProducerDistributor[] = ((proseedProducersRaw as any)?.produsen || [])
-  .slice(0, 150)
   .map((row: any, idx: number) => ({
     id: `proseed-prod-${row.id || idx}`,
     regNumber: row.kode_reg || row.kode_produsen || `PROSEED-PROD-${String(idx + 1).padStart(4, '0')}`,
@@ -653,31 +652,55 @@ export default function ProducerDistributorPage() {
                     </td>
 
                     <td className="py-3.5 px-4 text-center">
-                      <button
-                        onClick={() => {
-                          const safeName = item.businessName.replace(/[^a-zA-Z0-9_-]/g, '_');
-                          const pdfBlob = generateProducerLegitimacyPdfBlob({
-                            businessName: item.businessName,
-                            ownerName: item.ownerName,
-                            regNumber: item.regNumber,
-                            role: item.roleType,
-                            province: item.province,
-                            regency: item.regency,
-                            certNumber: item.competencyCertNumber,
-                            certExpiry: item.certExpiryDate,
-                            commodity: item.commodity,
-                            variety: item.variety,
-                            landAreaHa: item.landAreaHa,
-                            capacity: `${item.annualCapacity} ${item.unit}`,
-                            status: item.status,
-                          });
-                          downloadBlob(pdfBlob, `Lembar_Legitimasi_${safeName}.pdf`);
-                        }}
-                        className="p-1.5 rounded-lg text-slate-600 hover:text-emerald-800 hover:bg-slate-100 transition-colors"
-                        title="Cetak / Unduh Surat Legitimasi BPSB (PDF)"
-                      >
-                        <Printer className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center justify-center space-x-1">
+                        <button
+                          onClick={() => {
+                            const safeName = item.businessName.replace(/[^a-zA-Z0-9_-]/g, '_');
+                            const pdfBlob = generateProducerLegitimacyPdfBlob({
+                              businessName: item.businessName,
+                              ownerName: item.ownerName,
+                              regNumber: item.regNumber,
+                              role: item.roleType,
+                              province: item.province,
+                              regency: item.regency,
+                              certNumber: item.competencyCertNumber,
+                              certExpiry: item.certExpiryDate,
+                              commodity: item.commodity,
+                              variety: item.variety,
+                              landAreaHa: item.landAreaHa,
+                              capacity: `${item.annualCapacity} ${item.unit}`,
+                              status: item.status,
+                            });
+                            downloadBlob(pdfBlob, `Lembar_Legitimasi_${safeName}.pdf`);
+                          }}
+                          className="p-1.5 rounded-lg text-slate-600 hover:text-emerald-800 hover:bg-slate-100 transition-colors"
+                          title="Cetak / Unduh Surat Legitimasi BPSB (PDF)"
+                        >
+                          <Printer className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            const idx = producers.findIndex(p => p.id === item.id);
+                            const slug = item.businessName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20);
+                            const username = `${slug}_${idx + 1}`;
+                            const safeName = item.businessName.replace(/[^a-zA-Z0-9_-]/g, '_');
+                            const accBlob = generateProducerAccountPdfBlob({
+                              businessName: item.businessName,
+                              username,
+                              email: `${username}@produsen.pertanian.go.id`,
+                              password: '123456',
+                              province: item.province,
+                              certNumber: item.competencyCertNumber,
+                              hasLssm: item.competencyCertNumber?.includes('SMM') || item.competencyCertNumber?.includes('LSSM'),
+                            });
+                            downloadBlob(accBlob, `Akun_${safeName}.pdf`);
+                          }}
+                          className="p-1.5 rounded-lg text-amber-700 hover:text-amber-900 hover:bg-amber-50 transition-colors"
+                          title="Unduh Kartu Akun & Password PDF"
+                        >
+                          <Download className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

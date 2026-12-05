@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import CustomDropdown, { DropdownOption } from '@/components/ui/CustomDropdown';
 import { INITIAL_PRODUCERS } from '@/data/masterData';
+import proseedProducersRaw from '@/data/proseed_producers.json';
 
 interface RegisteredVarietyItem {
   id: number;
@@ -169,6 +170,12 @@ export default function RegisteredVarietiesPage() {
   useEffect(() => {
     const loadProducerAccounts = async () => {
       const names = new Set<string>(INITIAL_PRODUCERS.map(p => p.businessName));
+      ((proseedProducersRaw as any)?.produsen || []).forEach((p: any) => {
+        if (p.nama_produsen) names.add(String(p.nama_produsen).trim());
+      });
+      ((proseedProducersRaw as any)?.pemohon || []).forEach((p: any) => {
+        if (p.nama_produsen) names.add(String(p.nama_produsen).trim());
+      });
       try {
         const res = await fetch('/api/users');
         if (res.ok) {
