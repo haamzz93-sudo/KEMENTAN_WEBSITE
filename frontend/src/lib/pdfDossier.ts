@@ -228,3 +228,107 @@ export function generateProducerAccountPdfBlob(acc: {
     'Harap segera mengganti password default setelah login pertama melalui menu Profil & Akun Saya.'
   );
 }
+
+/**
+ * Opens the browser's native print dialog directly with an official formatted producer legitimacy sheet.
+ */
+export function printProducerLegitimacy(item: {
+  businessName: string;
+  ownerName?: string;
+  regNumber?: string;
+  role?: string;
+  province?: string;
+  regency?: string;
+  certNumber?: string;
+  certExpiry?: string;
+  commodity?: string;
+  variety?: string;
+  landAreaHa?: number | string;
+  capacity?: string;
+  status?: string;
+}): void {
+  if (typeof window === 'undefined') return;
+  const esc = (s: unknown) =>
+    String(s ?? '-')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Lembar Legitimasi - ${esc(item.businessName)}</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 28px; font-size: 12px; }
+    .kop { border-bottom: 3px double #064e3b; padding-bottom: 12px; margin-bottom: 18px; text-align: center; }
+    .kop h1 { margin: 0; font-size: 16px; color: #064e3b; text-transform: uppercase; letter-spacing: 0.5px; }
+    .kop h2 { margin: 4px 0 2px; font-size: 13px; color: #0f172a; }
+    .kop p { margin: 0; font-size: 11px; color: #475569; }
+    .doc-title { text-align: center; font-weight: bold; font-size: 14px; margin: 16px 0 4px; text-decoration: underline; }
+    .doc-sub { text-align: center; font-size: 11px; color: #475569; margin-bottom: 18px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    td { padding: 8px 10px; border: 1px solid #cbd5e1; vertical-align: top; }
+    td.label { width: 34%; font-weight: bold; background: #f8fafc; color: #334155; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; background: #d1fae5; color: #065f46; font-weight: bold; font-size: 11px; }
+    .footer { margin-top: 28px; display: flex; justify-content: space-between; font-size: 11px; }
+    .sign { text-align: center; width: 230px; }
+    .sign-space { height: 56px; }
+  </style>
+</head>
+<body>
+  <div class="kop">
+    <h1>Kementerian Pertanian Republik Indonesia</h1>
+    <h2>Direktorat Jenderal Hortikultura — Direktorat Perbenihan Hortikultura</h2>
+    <p>Sistem Informasi Manajemen Terpadu Perbenihan Hortikultura (SIM-BENIH HORTI)</p>
+  </div>
+  <div class="doc-title">LEMBAR LEGITIMASI &amp; SERTIFIKAT KOMPETENSI</div>
+  <div class="doc-sub">Produsen / Pengedar Benih Tanaman Hortikultura Terdaftar</div>
+  <table>
+    <tr><td class="label">Nama Badan Usaha / Poktan</td><td><strong>${esc(item.businessName)}</strong></td></tr>
+    <tr><td class="label">Nama Pimpinan / Pemilik</td><td>${esc(item.ownerName)}</td></tr>
+    <tr><td class="label">Nomor Registrasi BPSB</td><td><code>${esc(item.regNumber)}</code></td></tr>
+    <tr><td class="label">Peran Usaha</td><td>${esc((item.role || 'produsen').toUpperCase())}</td></tr>
+    <tr><td class="label">Wilayah Provinsi / Kab.</td><td>${esc(item.province)} — ${esc(item.regency)}</td></tr>
+    <tr><td class="label">No. Sertifikat Kompetensi</td><td><code>${esc(item.certNumber)}</code></td></tr>
+    <tr><td class="label">Masa Berlaku Sertifikat</td><td>${esc(item.certExpiry)}</td></tr>
+    <tr><td class="label">Komoditas &amp; Varietas</td><td>${esc(item.commodity)} (Var: ${esc(item.variety)})</td></tr>
+    <tr><td class="label">Luas Lahan &amp; Kapasitas</td><td>${esc(item.landAreaHa)} Ha | ${esc(item.capacity)}</td></tr>
+    <tr><td class="label">Status Legalitas</td><td><span class="badge">${esc((item.status || 'aktif').toUpperCase())}</span></td></tr>
+  </table>
+  <div class="footer">
+    <div>
+      <p>Dicetak dari Portal SIM-BENIH HORTI<br/>Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')}</p>
+    </div>
+    <div class="sign">
+      <div>Mengetahui,<br/><strong>Kepala Balai / Petugas BPSB</strong></div>
+      <div class="sign-space"></div>
+      <div>( Dokumen Terverifikasi Elektronik )</div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (doc) {
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(() => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+      setTimeout(() => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }, 1500);
+    }, 200);
+  }
+}

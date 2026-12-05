@@ -25,7 +25,7 @@ import {
 import CustomDropdown, { DropdownOption } from '@/components/ui/CustomDropdown';
 import { PROVINCES_INDONESIA, COMMODITIES_BY_CATEGORY, INITIAL_PRODUCERS, getStoredCommodities, saveStoredCommodities } from '@/data/masterData';
 import { ProducerDistributor, SeedUnit } from '@/types';
-import { downloadBlob, generateProducerLegitimacyPdfBlob, generateProducerAccountPdfBlob } from '@/lib/pdfDossier';
+import { downloadBlob, generateProducerLegitimacyPdfBlob, generateProducerAccountPdfBlob, printProducerLegitimacy } from '@/lib/pdfDossier';
 import proseedProducersRaw from '@/data/proseed_producers.json';
 import * as XLSX from 'xlsx';
 
@@ -655,8 +655,7 @@ export default function ProducerDistributorPage() {
                       <div className="flex items-center justify-center space-x-1">
                         <button
                           onClick={() => {
-                            const safeName = item.businessName.replace(/[^a-zA-Z0-9_-]/g, '_');
-                            const pdfBlob = generateProducerLegitimacyPdfBlob({
+                            printProducerLegitimacy({
                               businessName: item.businessName,
                               ownerName: item.ownerName,
                               regNumber: item.regNumber,
@@ -671,10 +670,9 @@ export default function ProducerDistributorPage() {
                               capacity: `${item.annualCapacity} ${item.unit}`,
                               status: item.status,
                             });
-                            downloadBlob(pdfBlob, `Lembar_Legitimasi_${safeName}.pdf`);
                           }}
                           className="p-1.5 rounded-lg text-slate-600 hover:text-emerald-800 hover:bg-slate-100 transition-colors"
-                          title="Cetak / Unduh Surat Legitimasi BPSB (PDF)"
+                          title="Cetak Langsung Surat Legitimasi BPSB"
                         >
                           <Printer className="w-4 h-4" />
                         </button>
