@@ -175,45 +175,54 @@ export default function HomePage() {
       }
     };
 
-    // 2. Load Real Variety Applications
+    // 2. Load Real Variety Applications (isolated per endpoint so one transient error never blocks catalog)
     const fetchVarieties = async () => {
+      const [resAllResult, resCatResult, resObjResult] = await Promise.allSettled([
+        fetch('/api/varieties'),
+        fetch('/api/varieties/catalog'),
+        fetch('/api/varieties/objections'),
+      ]);
+
       try {
-        // Fetch all
-        const resAll = await fetch('/api/varieties');
-        if (resAll.ok) {
-          const jsonAll = await resAll.json();
+        if (resAllResult.status === 'fulfilled' && resAllResult.value.ok) {
+          const jsonAll = await resAllResult.value.json();
           if (jsonAll.data && Array.isArray(jsonAll.data) && jsonAll.data.length > 0) {
             const mappedAll = jsonAll.data.map(mapDbToVariety);
             setAllApplications(mappedAll);
-            // Default tracked application (pick one in objection or registered)
             const sample = mappedAll.find((a: VarietyApplication) => a.trackingCode === 'VAR-2026-HORTI-0842') || mappedAll[0];
             setTrackedApplication(sample);
           }
+        } else {
+          setTrackedApplication(INITIAL_VARIETY_APPLICATIONS[0]);
         }
+      } catch {
+        setTrackedApplication(INITIAL_VARIETY_APPLICATIONS[0]);
+      }
 
-        // Fetch catalog
-        const resCat = await fetch('/api/varieties/catalog');
-        if (resCat.ok) {
-          const jsonCat = await resCat.json();
+      try {
+        if (resCatResult.status === 'fulfilled' && resCatResult.value.ok) {
+          const jsonCat = await resCatResult.value.json();
           if (jsonCat.data && Array.isArray(jsonCat.data)) {
             setCatalogVarieties(jsonCat.data.map(mapDbToVariety));
           }
+        } else {
+          setCatalogVarieties(INITIAL_VARIETY_APPLICATIONS.filter(v => v.currentStage === 'layanan_4_selesai_terdaftar'));
         }
+      } catch {
+        setCatalogVarieties(INITIAL_VARIETY_APPLICATIONS.filter(v => v.currentStage === 'layanan_4_selesai_terdaftar'));
+      }
 
-        // Fetch objections
-        const resObj = await fetch('/api/varieties/objections');
-        if (resObj.ok) {
-          const jsonObj = await resObj.json();
+      try {
+        if (resObjResult.status === 'fulfilled' && resObjResult.value.ok) {
+          const jsonObj = await resObjResult.value.json();
           if (jsonObj.data && Array.isArray(jsonObj.data)) {
             setObjectionVarieties(jsonObj.data.map(mapDbToVariety));
           }
+        } else {
+          setObjectionVarieties(INITIAL_VARIETY_APPLICATIONS.filter(v => v.currentStage === 'layanan_3_masa_sanggah'));
         }
-      } catch (err) {
-        console.error('Failed to load variety data from backend:', err);
-        // Fallback to static
-        setCatalogVarieties(INITIAL_VARIETY_APPLICATIONS.filter(v => v.currentStage === 'layanan_4_selesai_terdaftar'));
+      } catch {
         setObjectionVarieties(INITIAL_VARIETY_APPLICATIONS.filter(v => v.currentStage === 'layanan_3_masa_sanggah'));
-        setTrackedApplication(INITIAL_VARIETY_APPLICATIONS[0]);
       }
     };
 
