@@ -112,7 +112,7 @@ export function generateVarietyDossierPdfBlob(item: VarietyApplication): Blob {
     layanan_1_rencana_uji: 'Layanan 1 - Pemberitahuan Rencana Pengujian (Lampiran 1)',
     layanan_2_permohonan_sidang: 'Layanan 2 - Sidang Penilaian TP2VH (Lampiran 2.a)',
     layanan_3_masa_sanggah: 'Layanan 3 - Publikasi Masa Sanggah Publik (30 Hari)',
-    layanan_4_selesai_terdaftar: 'Layanan 4 - Resmi Terdaftar & Ber-Tanda Daftar PPVTPP',
+    layanan_4_selesai_terdaftar: 'Layanan 4 - Selesai - Surat Rekomendasi Terbit (100% Masa Sanggah)',
   };
 
   return buildSimplePdfBlob(

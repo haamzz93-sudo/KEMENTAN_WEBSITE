@@ -335,7 +335,7 @@ export default function RegisteredVarietiesPage() {
   // Export to CSV
   const handleExportCSV = () => {
     if (!varieties.length) return;
-    const headers = ['No', 'Nama Varietas', 'Komoditas', 'Kategori', 'Pemohon / Produsen', 'Nomor SK Pelepasan', 'Nomor SK Pendaftaran', 'SK Deskripsi', 'Tahun Terdaftar', 'Status'];
+    const headers = ['No', 'Nama Varietas', 'Komoditas', 'Kategori', 'Pemohon / Produsen', 'Nomor SK Tanda Daftar Varietas', 'SK Pendaftaran / SK Varietas', 'SK Deskripsi', 'Tahun Terdaftar', 'Status'];
     const rows = varieties.map((v, i) => [
       (page - 1) * limit + i + 1,
       `"${(v.nama_varietas || '').replace(/"/g, '""')}"`,
@@ -1286,7 +1286,7 @@ export default function RegisteredVarietiesPage() {
             <div className="p-6 space-y-4 text-xs overflow-y-auto flex-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[11px] font-semibold text-slate-400 block">Nomor SK Pelepasan Mentan</span>
+                  <span className="text-[11px] font-semibold text-slate-400 block">Nomor SK Tanda Daftar Varietas</span>
                   <span className="text-sm font-bold text-slate-900 font-mono mt-0.5 block">{selectedDetail.no_sk}</span>
                 </div>
 
@@ -1301,7 +1301,7 @@ export default function RegisteredVarietiesPage() {
                 <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200">
                   <span className="text-[11px] font-semibold text-emerald-800 block flex items-center gap-1.5">
                     <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    Nomor SK Pendaftaran / Tanda Daftar
+                    Nomor SK Pendaftaran / SK Varietas
                   </span>
                   <span className="text-xs font-mono font-bold text-emerald-950 mt-1 block">
                     {selectedDetail.no_reg && selectedDetail.no_reg !== '-' 

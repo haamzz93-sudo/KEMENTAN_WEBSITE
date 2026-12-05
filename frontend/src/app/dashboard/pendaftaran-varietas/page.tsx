@@ -582,7 +582,7 @@ export default function VarietyRegistrationPage() {
                       <span>Dokumen Rahasia Pemohon (Confidential Lock)</span>
                     </span>
                     <span className="text-[10px] text-slate-500">
-                      Silsilah & naskah uji dilindungi hak cipta pemulia (Permentan 24/2025).
+                      Silsilah & naskah uji bersifat rahasia (khusus Pemohon, Tim Penilai TP2VH, dan Super Admin).
                     </span>
                   </div>
                   <p className="text-xs text-slate-600">

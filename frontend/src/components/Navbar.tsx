@@ -20,7 +20,7 @@ export default function Navbar() {
 
   const navLinks: NavItem[] = [
     { id: 'beranda', label: 'Beranda', href: '/' },
-    { id: 'sop-permentan', label: 'SOP Permentan 24/2025', href: '/#sop-permentan' },
+    { id: 'sop-permentan', label: 'SOP Pendaftaran Varietas', href: '/#sop-permentan' },
     { id: 'tracking', label: 'Lacak Status', href: '/#tracking' },
     { id: 'masa-sanggah', label: 'Masa Sanggah', href: '/#masa-sanggah' },
     { id: 'katalog', label: 'Katalog', href: '/#katalog' },
@@ -247,7 +247,7 @@ export default function Navbar() {
                 >
                   {link.id === 'sop-permentan' ? (
                     <>
-                      <span className="hidden xl:inline">SOP Permentan 24/2025</span>
+                      <span className="hidden xl:inline">SOP Pendaftaran Varietas</span>
                       <span className="xl:hidden">SOP Permentan</span>
                     </>
                   ) : (

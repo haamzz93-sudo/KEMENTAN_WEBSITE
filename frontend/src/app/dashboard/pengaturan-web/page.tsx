@@ -53,12 +53,12 @@ export default function PengaturanWebPage() {
     },
     {
       badge: 'Regulasi & Pelepasan Varietas Terpadu',
-      title: 'Transparansi Pendaftaran Varietas Permentan 24/2025',
-      description: 'Proses uji kebenaran dan keunggulan varietas tanaman hortikultura yang akuntabel, sidang pleno TP2VH transparan, serta kepastian perlindungan hak pemulia tanaman secara publik.',
+      title: 'Transparansi Pendaftaran Varietas Tanaman Hortikultura',
+      description: 'Proses uji keunggulan dan kebenaran varietas tanaman hortikultura yang akuntabel serta sidang penilaian TP2VH yang transparan secara publik.',
       image: '/images/panen_distribusi.jpg',
       stats: [
-        { value: 'SOP Resmi', label: 'Lampiran 1 & Lampiran 2.a' },
-        { value: 'Pasal 16', label: 'Penegakan Hukum Hak Pemulia' },
+        { value: 'SOP Resmi', label: 'Pendaftaran Varietas Horti' },
+        { value: 'Pasal 16', label: 'Masa Sanggah Publik 30 Hari' },
         { value: 'Online', label: 'Penerbitan SK Tanda Daftar' }
       ]
     }
