@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { 
   Building2, 
   Sprout, 
@@ -51,6 +51,7 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [reportBugOpen, setReportBugOpen] = useState(false);
@@ -559,25 +560,26 @@ export default function DashboardLayout({
 
           {currentMenuItems.map((item) => {
             const Icon = item.icon;
-            // Check active state taking query params into consideration
-            const isActive = pathname === item.href.split('?')[0] && (
-              !item.href.includes('?') || 
-              (typeof window !== 'undefined' && window.location.search === item.href.substring(item.href.indexOf('?')))
+            const [itemPath, itemQuery] = item.href.split('?');
+            const currentQuery = searchParams?.toString() || '';
+            const hasSiblingQueries = currentMenuItems.some(m => m.href.startsWith(itemPath + '?'));
+            const isActive = pathname === itemPath && (
+              itemQuery ? currentQuery === itemQuery : (!currentQuery || !hasSiblingQueries)
             );
 
             return (
               <Link
                 key={item.title + item.href}
                 href={item.href}
-                className={`relative group flex items-start space-x-3 px-3.5 py-2.5 rounded-xl transition-all duration-300 overflow-hidden ${
+                className={`relative group flex items-start space-x-3 px-3.5 py-2.5 rounded-xl transition-colors duration-150 overflow-hidden ${
                   isActive
                     ? 'bg-gradient-to-r from-emerald-800 to-teal-800 text-white font-bold shadow-md shadow-emerald-950/40 border border-emerald-500/50'
-                    : 'text-slate-300 hover:bg-white/10 hover:text-white hover:translate-x-1'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                {/* Active Indicator Bar (Glow) */}
+                {/* Active Indicator Bar */}
                 {isActive && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1.5 rounded-r-full bg-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.85)] animate-pulse" />
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1.5 rounded-r-full bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.75)]" />
                 )}
 
                 {/* Shimmer sweep on hover */}

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { 
   FileCheck,
   Sprout,
@@ -63,6 +64,7 @@ function mapDbToVariety(row: any): VarietyApplication {
 }
 
 export default function VarietyRegistrationPage() {
+  const searchParams = useSearchParams();
   const [applications, setApplications] = useState<VarietyApplication[]>(INITIAL_VARIETY_APPLICATIONS);
   const [activeLayananTab, setActiveLayananTab] = useState<'semua' | 'layanan_1' | 'layanan_2' | 'layanan_3' | 'layanan_4'>('semua');
   const [isNoticeModalOpen, setIsNoticeModalOpen] = useState(false);
@@ -99,6 +101,16 @@ export default function VarietyRegistrationPage() {
     if (savedRole) setCurrentRole(savedRole);
     loadData();
   }, []);
+
+  // Sync active tab with ?layanan= query parameter from sidebar navigation
+  useEffect(() => {
+    const layanan = searchParams?.get('layanan');
+    if (layanan === '1') setActiveLayananTab('layanan_1');
+    else if (layanan === '2') setActiveLayananTab('layanan_2');
+    else if (layanan === '3') setActiveLayananTab('layanan_3');
+    else if (layanan === '4' || layanan === 'rekomendasi') setActiveLayananTab('layanan_4');
+    else setActiveLayananTab('semua');
+  }, [searchParams]);
 
   // Form State for Layanan 1 (Pemberitahuan Rencana Pengujian - Lampiran 1)
   const [noticeForm, setNoticeForm] = useState({
