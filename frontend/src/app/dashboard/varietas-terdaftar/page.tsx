@@ -1327,6 +1327,21 @@ export default function RegisteredVarietiesPage() {
                       ? cleanDeskripsiTitle(selectedDetail.upload_deskripsi || selectedDetail.sk_deskripsi)
                       : 'Arsip Dokumen Tersimpan di Server'}
                   </span>
+                  {(selectedDetail.upload_deskripsi || selectedDetail.sk_deskripsi) && (selectedDetail.upload_deskripsi || selectedDetail.sk_deskripsi) !== '-' && (
+                    <a
+                      href={
+                        (selectedDetail.upload_deskripsi || selectedDetail.sk_deskripsi || '').startsWith('/')
+                          ? (selectedDetail.upload_deskripsi || selectedDetail.sk_deskripsi)
+                          : `/proseed-files/${selectedDetail.upload_deskripsi || selectedDetail.sk_deskripsi}`
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 mt-2 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition-colors"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>Buka / Unduh PDF Asli</span>
+                    </a>
+                  )}
                 </div>
               </div>
 

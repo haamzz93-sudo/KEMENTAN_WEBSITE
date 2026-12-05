@@ -1664,14 +1664,31 @@ export default function HomePage() {
                 Format Naskah Lampiran 2.a
               </span>
               <div className="flex space-x-2">
-                <button
-                  type="button"
-                  onClick={() => alert(`Mengunduh berkas lengkap naskah ilmiah: ${selectedManuscriptVariety.proposedVarietyName}.pdf`)}
-                  className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-xs shadow hover:bg-emerald-800 transition-colors"
-                >
-                  <Download className="w-4 h-4 text-emerald-200" />
-                  <span>Unduh Naskah Lengkap (PDF)</span>
-                </button>
+                {selectedManuscriptVariety.upload_deskripsi ? (
+                  <a
+                    href={
+                      selectedManuscriptVariety.upload_deskripsi.startsWith('/')
+                        ? selectedManuscriptVariety.upload_deskripsi
+                        : `/proseed-files/${selectedManuscriptVariety.upload_deskripsi}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download
+                    className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-xs shadow hover:bg-emerald-800 transition-colors"
+                  >
+                    <Download className="w-4 h-4 text-emerald-200" />
+                    <span>Unduh Naskah PDF Asli</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-xs shadow hover:bg-emerald-800 transition-colors"
+                  >
+                    <Printer className="w-4 h-4 text-emerald-200" />
+                    <span>Cetak Naskah</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setSelectedManuscriptVariety(null)}
