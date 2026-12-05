@@ -93,7 +93,7 @@ export default function Footer() {
                 <span className="text-emerald-400 font-medium">Kepmentan Sertifikasi Mutu:</span> Standar Teknis BPSB & LSSM
               </li>
               <li>
-                <span className="text-emerald-400 font-medium">Pedoman TP2VH:</span> Prosedur Uji Kebenaran & Keunggulan
+                <span className="text-emerald-400 font-medium">Pedoman TP2VH:</span> Prosedur Uji Keunggulan &amp; Kebenaran
               </li>
             </ul>
           </div>

@@ -82,7 +82,9 @@ function mapDbToVariety(row: any): VarietyApplication {
     registrationNumber: row.registration_number || undefined,
     no_reg: row.no_reg || undefined,
     upload_deskripsi: row.upload_deskripsi || undefined,
-    statusText: row.status_text || 'Dalam Proses',
+    statusText: (row.status_text || 'Dalam Proses')
+      .replace(/&\s*Tanda Daftar PPVTPP Aktif/gi, '(100% Masa Sanggah)')
+      .replace(/Tanda Daftar Diterbitkan \(Resmi Terdaftar\)/gi, 'Surat Rekomendasi Terbit (100% Masa Sanggah)'),
   };
 }
 
@@ -1513,7 +1515,7 @@ export default function HomePage() {
                   <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
                   <div>
                     <span className="font-bold text-emerald-950 block">STATUS: RESMI TERDAFTAR & SAH</span>
-                    <span className="text-[11px] text-emerald-800">Lulus Uji Kebenaran & Keunggulan TP2VH • Bebas Sanggahan</span>
+                    <span className="text-[11px] text-emerald-800">Lulus Uji Keunggulan &amp; Kebenaran TP2VH • Bebas Sanggahan</span>
                   </div>
                 </div>
                 <span className="text-[10px] font-mono font-bold bg-white text-emerald-900 border border-emerald-200 px-2.5 py-1 rounded-lg">
@@ -1605,7 +1607,7 @@ export default function HomePage() {
                     TIM PENILAI PELEPASAN VARIETAS HORTIKULTURA (TP2VH)
                   </span>
                   <h3 className="font-heading font-black text-lg text-slate-900">
-                    Naskah Hasil Uji Kebenaran & Keunggulan
+                    Naskah Hasil Uji Keunggulan &amp; Kebenaran
                   </h3>
                 </div>
               </div>
