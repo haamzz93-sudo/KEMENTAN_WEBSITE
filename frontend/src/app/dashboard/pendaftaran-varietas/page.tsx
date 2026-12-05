@@ -56,7 +56,9 @@ function mapDbToVariety(row: any): VarietyApplication {
     totalObjectionsCount: row.total_objections_count !== null ? Number(row.total_objections_count) : 0,
     recommendationLetterNo: row.recommendation_letter_no || undefined,
     registrationNumber: row.registration_number || undefined,
-    statusText: row.status_text || 'Dalam Proses Verifikasi',
+    statusText: (row.status_text || 'Dalam Proses Verifikasi')
+      .replace(/&\s*Tanda Daftar PPVTPP Aktif/gi, '(100% Masa Sanggah)')
+      .replace(/Tanda Daftar Diterbitkan \(Resmi Terdaftar\)/gi, 'Surat Rekomendasi Terbit (100% Masa Sanggah)'),
   };
 }
 
@@ -639,7 +641,7 @@ export default function VarietyRegistrationPage() {
               {/* Row 4: Action Buttons (Interaksi Sesuai Tahapan) */}
               <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
                 <div className="text-[11px] text-slate-500 font-mono">
-                  {item.registrationNumber && `Tanda Daftar Resmi: ${item.registrationNumber}`}
+                  {item.registrationNumber && `Nomor Registrasi Varietas: ${item.registrationNumber}`}
                 </div>
 
                 <div className="flex items-center space-x-2">
